@@ -1,0 +1,230 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Skill Graph</title>
+<!-- Template for graph.py: it replaces the GRAPH_DATA placeholder and writes dist/graph.html. -->
+<style>
+:root {
+  --bg: #f7f6f3; --panel: #ffffff; --ink: #1d1d1b; --muted: #6b6a66; --line: #d9d7d0;
+  --skill: #2f6fdb; --persona: #b4540a; --rule: #2b8a5a; --mcp: #8a3fb8;
+  --edge: #9a978e; --hl: #1d1d1b;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #141413; --panel: #1e1e1c; --ink: #ecebe6; --muted: #9b998f; --line: #34332f;
+    --skill: #6e9ff0; --persona: #e08a43; --rule: #5cc08d; --mcp: #bd85e3;
+    --edge: #6c6a63; --hl: #ecebe6;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #141413; --panel: #1e1e1c; --ink: #ecebe6; --muted: #9b998f; --line: #34332f;
+  --skill: #6e9ff0; --persona: #e08a43; --rule: #5cc08d; --mcp: #bd85e3;
+  --edge: #6c6a63; --hl: #ecebe6;
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--ink);
+  font: 14px/1.45 ui-sans-serif, -apple-system, "Segoe UI", Roboto, sans-serif; }
+main { max-width: 1240px; margin: 0 auto; padding: 28px 16px 40px; }
+h1 { font-size: 22px; margin: 0 0 4px; letter-spacing: -0.01em; }
+.sub { color: var(--muted); margin: 0 0 18px; }
+.layout { display: grid; grid-template-columns: minmax(0, 1fr) 300px; gap: 16px; align-items: start; }
+@media (max-width: 860px) { .layout { grid-template-columns: 1fr; } }
+.card { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; }
+.canvas { overflow-x: auto; padding: 8px; }
+svg { display: block; min-width: 760px; width: 100%; height: auto; }
+.col-title { font-size: 11px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; fill: var(--muted); }
+.node rect { fill: var(--panel); stroke-width: 1.5; }
+.node text { font-size: 13px; fill: var(--ink); }
+.node .tag { font-size: 10px; fill: var(--muted); }
+.node { cursor: pointer; transition: opacity .15s; }
+.edge { fill: none; stroke: var(--edge); stroke-width: 1.3; transition: opacity .15s, stroke .15s; }
+.edge.names { stroke-dasharray: 4 4; }
+.edge.reads { stroke-dasharray: 2 3; }
+.edge.off { display: none; }
+.filters { display: flex; flex-wrap: wrap; gap: 6px 16px; padding: 10px 12px 2px; color: var(--muted); font-size: 12px; }
+.filters label { cursor: pointer; user-select: none; }
+.filters input { vertical-align: -2px; margin-right: 4px; accent-color: var(--skill); }
+.dim .node:not(.on) { opacity: .22; }
+.dim .edge:not(.on) { opacity: .08; }
+.edge.on { stroke: var(--hl); stroke-width: 2; }
+.node.sel rect { stroke-width: 3; }
+aside { padding: 16px; position: sticky; top: 16px; }
+aside h2 { font-size: 16px; margin: 0 0 2px; word-break: break-word; }
+aside .kind { font-size: 11px; text-transform: uppercase; letter-spacing: .08em; font-weight: 600; }
+aside p { margin: 8px 0; }
+aside code { font-size: 12px; color: var(--muted); }
+aside ul { margin: 6px 0 0; padding-left: 18px; }
+aside li { margin: 2px 0; }
+aside .rel { color: var(--muted); }
+.legend { display: flex; flex-wrap: wrap; gap: 14px; margin: 12px 0 0; color: var(--muted); font-size: 12px; }
+.legend span::before { content: ""; display: inline-block; width: 10px; height: 10px; border-radius: 3px;
+  margin-right: 6px; vertical-align: -1px; border: 2px solid var(--c); }
+.hint { color: var(--muted); }
+</style>
+</head>
+<body>
+<main>
+  <h1>Skill graph</h1>
+  <p class="sub" id="stats"></p>
+  <div class="layout">
+    <div class="card"><div class="filters" id="filters"><span>Show links:</span></div><div class="canvas"><svg id="g" role="img" aria-label="Dependency graph of skills, personas, rules and MCP servers"></svg></div></div>
+    <aside class="card" id="info"><p class="hint">Hover a node to trace its links. Click to pin it and read its details.</p></aside>
+  </div>
+  <div class="legend">
+    <span style="--c: var(--skill)">Skill (★ = also auto-invocable)</span>
+    <span style="--c: var(--persona)">Persona (subagent)</span>
+    <span style="--c: var(--rule)">Rule</span>
+    <span style="--c: var(--mcp)">MCP server</span>
+    <span style="--c: var(--edge)">Dotted = skill reads a rule · dashed = rule names a persona</span>
+  </div>
+</main>
+<script>
+const GRAPH = /*GRAPH_DATA*/null;
+const COLS = [["skill", "Skills"], ["persona", "Personas"], ["rule", "Rules"], ["mcp", "MCP servers"]];
+const W = 1060, NW = 190, NH = 44, GAP = 18, TOP = 48, LEFT = 70;
+const colX = i => LEFT + i * ((W - LEFT - 20 - NW) / (COLS.length - 1));
+const byId = Object.fromEntries(GRAPH.nodes.map(n => [n.id, n]));
+const plain = s => (s || "").replace(/\*\*|`/g, "");
+
+// Order each column by the average row of its neighbours in earlier columns (one barycenter sweep).
+const cols = COLS.map(([k]) => GRAPH.nodes.filter(n => n.kind === k));
+const row = {};
+cols[0].forEach((n, i) => row[n.id] = i);
+for (let c = 1; c < cols.length; c++) {
+  const score = n => {
+    const ys = GRAPH.edges.filter(e => e.target === n.id && row[e.source] !== undefined).map(e => row[e.source]);
+    return ys.length ? ys.reduce((a, b) => a + b, 0) / ys.length : 1e9;
+  };
+  cols[c].sort((a, b) => score(a) - score(b));
+  cols[c].forEach((n, i) => row[n.id] = i);
+}
+const H = TOP + Math.max(...cols.map(c => c.length)) * (NH + GAP) + 10;
+cols.forEach((list, c) => {
+  const offset = (H - TOP - list.length * (NH + GAP)) / 2;
+  list.forEach((n, i) => { n.x = colX(c); n.y = TOP + offset + i * (NH + GAP); n.col = c; });
+});
+
+const svg = document.getElementById("g");
+svg.setAttribute("viewBox", `0 0 ${W} ${H}`);
+const NS = "http://www.w3.org/2000/svg";
+const el = (tag, attrs, parent) => {
+  const e = document.createElementNS(NS, tag);
+  for (const [k, v] of Object.entries(attrs)) e.setAttribute(k, v);
+  (parent || svg).appendChild(e);
+  return e;
+};
+const color = k => `var(--${k})`;
+
+COLS.forEach(([, title], i) => {
+  const t = el("text", { x: colX(i) + NW / 2, y: 22, "text-anchor": "middle", class: "col-title" });
+  t.textContent = title;
+});
+
+const defs = el("defs", {});
+const marker = el("marker", { id: "arrow", viewBox: "0 0 10 10", refX: 9, refY: 5, markerWidth: 7, markerHeight: 7, orient: "auto-start-reverse" }, defs);
+el("path", { d: "M0,0 L10,5 L0,10 z", fill: "context-stroke" }, marker);
+
+const edgeLayer = el("g", {});
+const nodeLayer = el("g", {});
+
+GRAPH.edges.forEach(e => {
+  const s = byId[e.source], t = byId[e.target];
+  const sy = s.y + NH / 2, ty = t.y + NH / 2;
+  let d;
+  if (s.col === t.col) {             // same column: arc out to the left
+    const x = s.x, bend = 60;
+    d = `M${x},${sy} C${x - bend},${sy} ${x - bend},${ty} ${x},${ty}`;
+  } else if (t.col > s.col) {        // forward
+    const x1 = s.x + NW, x2 = t.x, mx = (x2 - x1) / 2;
+    d = `M${x1},${sy} C${x1 + mx},${sy} ${x2 - mx},${ty} ${x2},${ty}`;
+  } else {                           // backward: leave from the left, enter from the right
+    const x1 = s.x, x2 = t.x + NW, mx = (x1 - x2) / 2;
+    d = `M${x1},${sy} C${x1 - mx},${sy + 30} ${x2 + mx},${ty + 30} ${x2},${ty}`;
+  }
+  e.el = el("path", { d, class: `edge ${e.kind.replace(/\s+/g, "-")}`, "marker-end": "url(#arrow)" }, edgeLayer);
+  const tip = el("title", {}, e.el); tip.textContent = `${s.label} ${e.kind} ${t.label}`;
+});
+
+GRAPH.nodes.forEach(n => {
+  const g = el("g", { class: "node", transform: `translate(${n.x},${n.y})`, tabindex: 0 }, nodeLayer);
+  el("rect", { width: NW, height: NH, rx: 8, stroke: color(n.kind) }, g);
+  el("rect", { width: 5, height: NH - 12, x: 6, y: 6, rx: 2, fill: color(n.kind), stroke: "none" }, g);
+  const label = el("text", { x: 18, y: 20 }, g);
+  label.textContent = n.label + (n.kind === "skill" && !n.manual ? " ★" : "");
+  const tag = el("text", { x: 18, y: 35, class: "tag" }, g);
+  const deg = GRAPH.edges.filter(e => e.source === n.id || e.target === n.id).length;
+  tag.textContent = `${n.kind === "mcp" ? "MCP server" : n.kind} · ${deg} link${deg === 1 ? "" : "s"}`;
+  n.el = g;
+  g.addEventListener("mouseenter", () => !pinned && focus(n));
+  g.addEventListener("mouseleave", () => !pinned && focus(null));
+  g.addEventListener("click", ev => { ev.stopPropagation(); pin(pinned === n ? null : n); });
+  g.addEventListener("keydown", ev => { if (ev.key === "Enter" || ev.key === " ") { ev.preventDefault(); pin(pinned === n ? null : n); } });
+});
+
+// Edge-kind toggles. "names" (a rule naming a persona) only matters for bundling, so it starts hidden.
+const KIND_LABEL = { delegates: "skill → persona", reads: "skill → rule", includes: "persona → rule",
+  uses: "skill → MCP", calls: "persona → MCP", "points to": "skill → skill", names: "rule → persona" };
+const hidden = new Set(["names"]);
+const filters = document.getElementById("filters");
+[...new Set(GRAPH.edges.map(e => e.kind))].forEach(kind => {
+  const n = GRAPH.edges.filter(e => e.kind === kind).length;
+  const lab = document.createElement("label");
+  lab.innerHTML = `<input type="checkbox"${hidden.has(kind) ? "" : " checked"}>${kind} <span>(${KIND_LABEL[kind] || ""}, ${n})</span>`;
+  lab.querySelector("input").addEventListener("change", ev => {
+    ev.target.checked ? hidden.delete(kind) : hidden.add(kind);
+    applyFilters();
+  });
+  filters.appendChild(lab);
+});
+function applyFilters() { GRAPH.edges.forEach(e => e.el.classList.toggle("off", hidden.has(e.kind))); }
+applyFilters();
+
+let pinned = null;
+function focus(n) {
+  svg.classList.toggle("dim", !!n);
+  GRAPH.nodes.forEach(m => m.el.classList.remove("on", "sel"));
+  GRAPH.edges.forEach(e => e.el.classList.remove("on"));
+  if (!n) return;
+  n.el.classList.add("on");
+  GRAPH.edges.forEach(e => {
+    if (e.source === n.id || e.target === n.id) {
+      e.el.classList.add("on");
+      byId[e.source].el.classList.add("on");
+      byId[e.target].el.classList.add("on");
+    }
+  });
+}
+function pin(n) {
+  pinned = n;
+  focus(n);
+  if (n) n.el.classList.add("sel");
+  showInfo(n);
+}
+svg.addEventListener("click", () => pin(null));
+
+const info = document.getElementById("info");
+function showInfo(n) {
+  if (!n) { info.innerHTML = '<p class="hint">Hover a node to trace its links. Click to pin it and read its details.</p>'; return; }
+  const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+  const out = GRAPH.edges.filter(e => e.source === n.id).map(e => `<li><span class="rel">${esc(e.kind)}</span> ${esc(byId[e.target].label)}</li>`);
+  const inc = GRAPH.edges.filter(e => e.target === n.id).map(e => `<li>${esc(byId[e.source].label)} <span class="rel">${esc(e.kind)}</span> this</li>`);
+  const kindName = { skill: "Skill", persona: "Persona", rule: "Rule", mcp: "MCP server" }[n.kind];
+  const extra = n.kind === "skill" ? `<p class="rel">${n.manual ? "Manual only (slash command)" : "Can also trigger automatically"}</p>` : "";
+  info.innerHTML = `
+    <div class="kind" style="color:${color(n.kind)}">${kindName}</div>
+    <h2>${esc(n.title || n.label)}</h2>
+    <code>${esc(n.path)}</code>
+    ${extra}
+    <p>${esc(plain(n.description))}</p>
+    ${out.length ? `<strong>Depends on</strong><ul>${out.join("")}</ul>` : ""}
+    ${inc.length ? `<p style="margin-top:12px"><strong>Used by</strong></p><ul>${inc.join("")}</ul>` : ""}`;
+}
+
+const count = k => GRAPH.nodes.filter(n => n.kind === k).length;
+document.getElementById("stats").textContent =
+  `${count("skill")} skills · ${count("persona")} personas · ${count("rule")} rules · ${count("mcp")} MCP server · ${GRAPH.edges.length} links, compiled from skills/, personas/, rules/ and mcp/`;
+</script>
+</body>
+</html>
