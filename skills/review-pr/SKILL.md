@@ -2,6 +2,8 @@
 name: review-pr
 description: Clean-room review of a branch or PR against its requirement, ending in a merge / request changes / discuss recommendation.
 disable-model-invocation: true
+metadata:
+  author: tungthanh
 ---
 
 # Review PR

@@ -1,6 +1,8 @@
 ---
 name: chatgpt-web
 description: "Second opinion from ChatGPT web through the chatgpt-web MCP server: ask it to review a plan, design or result, or set the server up in this project."
+metadata:
+  author: tungthanh
 ---
 
 # ChatGPT web

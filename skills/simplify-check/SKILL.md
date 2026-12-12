@@ -2,6 +2,8 @@
 name: simplify-check
 description: "Run the Simplifier on work in progress: challenge flag arguments, generic mappers and speculative layers, and propose simpler designs before review."
 disable-model-invocation: true
+metadata:
+  author: tungthanh
 ---
 
 # Simplify check

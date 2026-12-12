@@ -2,6 +2,8 @@
 name: chatgpt-review-plan
 description: "Get ChatGPT web's second opinion on a plan file, checked against the repo by one subagent; you decide what changes."
 disable-model-invocation: true
+metadata:
+  author: tungthanh
 ---
 
 # ChatGPT review plan

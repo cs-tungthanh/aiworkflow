@@ -2,6 +2,8 @@
 name: hunt-issues
 description: Summarize what a set of changes does, whether each change is needed, and hunt the issues it can cause. No requirement needed, no decision.
 disable-model-invocation: true
+metadata:
+  author: tungthanh
 ---
 
 # Hunt issues
