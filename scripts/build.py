@@ -44,6 +44,12 @@ TOOL_DIRS = {
     "cursor": (None, ".cursor/agents"),
 }
 
+# Per tool: files linked straight from the repo, as (source, destination under the home directory).
+# They skip dist/ so a failed build or `make clean` cannot break them.
+DIRECT_LINKS = {
+    "claude": [("claude/CLAUDE.md", ".claude/CLAUDE.md")],
+}
+
 
 def load_config():
     """Read skills.conf: `[tools]` and `[skills]` sections of `name = on|off` lines, # comments.
@@ -199,13 +205,14 @@ def build():
 
 
 def targets():
-    """(source in dist, destination) pairs for every item of every enabled tool."""
+    """(source, destination) pairs for every item of every enabled tool."""
     pairs = []
     for tool in load_config()[0]:
         skills_dir, agents_dir = TOOL_DIRS[tool]
         if skills_dir:
             pairs += [(skill, HOME / skills_dir / skill.name) for skill in sorted((DIST / "skills").iterdir())]
         pairs += [(f, HOME / agents_dir / f.name) for f in sorted((DIST / tool / "agents").iterdir())]
+        pairs += [(ROOT / src, HOME / dest) for src, dest in DIRECT_LINKS.get(tool, [])]
     return pairs
 
 
@@ -217,7 +224,9 @@ def link_target(dest):
 def state(dest):
     """linked: our symlink. copy: a copy an older install left. foreign: someone else's. missing: nothing there."""
     if dest.is_symlink():
-        return "linked" if DIST in link_target(dest).parents else "foreign"
+        target = link_target(dest)
+        ours = DIST in target.parents or target in {ROOT / src for links in DIRECT_LINKS.values() for src, _ in links}
+        return "linked" if ours else "foreign"
     if not dest.exists():
         return "missing"
     if dest.is_dir():
@@ -239,7 +248,8 @@ def stale():
     for folder in sorted(HOME / d for dirs in TOOL_DIRS.values() for d in dirs if d):
         if folder.is_dir():
             found += [p for p in sorted(folder.iterdir()) if p.is_symlink() and state(p) == "linked" and p not in wanted]
-    return found
+    direct = [HOME / dest for links in DIRECT_LINKS.values() for _, dest in links]
+    return found + [p for p in direct if p not in wanted and state(p) == "linked"]
 
 
 def install(dry_run):
@@ -294,7 +304,7 @@ def status():
     off = sorted(off) + sorted(t for t in TOOL_DIRS if t not in tools)
     if off:
         print(f"off in {CONFIG}: {', '.join(off)}")
-    print("\nlinked = live from dist/, copy = left by an older install, missing or stale = run make install")
+    print("\nlinked = live from this checkout, copy = left by an older install, missing or stale = run make install")
 
 
 if __name__ == "__main__":

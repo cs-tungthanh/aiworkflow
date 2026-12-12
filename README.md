@@ -50,6 +50,10 @@ Add `DRY=1` to `install` or `uninstall` to preview. Three things to know:
 - Run these from the main checkout, not a git worktree; the links point at the checkout that made them.
 - Install only replaces or removes what it created.
 
+### Global instructions
+
+`claude/CLAUDE.md` is the global Claude Code instructions file. `make install` links `~/.claude/CLAUDE.md` straight to it, not through `dist/`, so edits apply at once and `make clean` does not break it. If a real file is already at `~/.claude/CLAUDE.md`, install stops; merge it into `claude/CLAUDE.md`, delete it, and run `make install` again. `make uninstall`, or turning `claude` off, removes the link.
+
 ## Configuration
 
 `skills.conf` turns tools and skills on or off. Anything not listed is on.
@@ -84,6 +88,7 @@ Known gaps: Cursor may list a skill twice when both skill folders are in use, an
 skills/      one SKILL.md per skill
 personas/    persona prompts; {{include rules/x.md}} is inlined at build time
 rules/       shared rules the skills and personas read
+claude/      CLAUDE.md, linked to ~/.claude/CLAUDE.md
 scripts/     build.py (build, install, status) and graph.py
 skills.conf  which tools and skills are on
 mcp/         standalone MCP servers, set up by hand (see each README)
