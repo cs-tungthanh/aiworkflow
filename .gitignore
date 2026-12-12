@@ -1,1 +1,25 @@
+# Build output
 dist/
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+
+# Node
+node_modules/
+
+# Secrets and local env
+.env*
+!.env.example
+*.pem
+*.key
+.claude/settings.local.json
+
+# Claude Code worktrees
+.claude/worktrees/
+
+# OS / editor
+.DS_Store
+.idea/
+.vscode/
