@@ -33,7 +33,7 @@ Orchestrator: gather (diff, requirement, rulebook, checks) → .scratch/reviews/
 rules/       source of truth: gather, delegate, responses, change-checks, simplicity, risk
 personas/    persona prompts; {{include rules/x.md}} is inlined at build time
 skills/      SKILL.md per skill (portable Agent Skills format)
-Makefile     entry point: make, make install, make status, make graph (make help lists them)
+Makefile     entry point: make, make install, make status, make graph, make clean (make help lists them)
 scripts/     build.py generates dist/ and links it into each tool's folder; graph.py and its template graph.html draw the map
 skills.conf  which tools and skills are on; the build skips the rest
 dist/        generated, do not edit
@@ -56,7 +56,7 @@ make install
 - **Owner:** every `SKILL.md` names its owner in the frontmatter, as `metadata:` then `  author: <name>` on the next line. The build fails for a skill without one, and `make status` prints it.
 - **To see what this repo owns:** run `make status`, or `ls -l ~/.claude/skills`; skills from this repo are the links into this checkout, anything else came from elsewhere.
 
-A build that fails halfway leaves the installed skills broken until the next good build. `make graph` writes `dist/graph.html`, an interactive map of which skill delegates to which persona and which rules each one reads (`scripts/graph.py --json` prints the graph instead). `make install DRY=1` shows what it would write; `make uninstall` removes only what it installed (it refuses to overwrite files it did not create). Run all of these from the main checkout: links made from a worktree point into that worktree.
+A build that fails halfway leaves the installed skills broken until the next good build, and so does `make clean`, which deletes `dist/` and the Python caches but leaves the links in place; use `make uninstall` to remove the links. `make graph` writes `dist/graph.html`, an interactive map of which skill delegates to which persona and which rules each one reads (`scripts/graph.py --json` prints the graph instead). `make install DRY=1` shows what it would write; `make uninstall` removes only what it installed (it refuses to overwrite files it did not create). Run all of these from the main checkout: links made from a worktree point into that worktree.
 
 Where each tool's links go when it is on in `skills.conf`:
 
