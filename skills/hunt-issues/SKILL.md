@@ -35,17 +35,21 @@ Done when every change unit has a block in `units.md`.
 
 ## 5. Verify
 
-Delegate to `review-verifier` (all ❌ and blocker ❓ findings, all challenges). Save to `verifier.md`.
+Delegate to `review-verifier` (mode `hunt`, assignment "all findings and all blocker and major questions in intent.md and units.md, all challenges", plus "fix check" in a later round). Save to `verifier.md`.
+
+## Later rounds
+
+When gathering finds an earlier report (round 2 or later), the run closes that report and does not hunt again. Follow **Later rounds** in `references/responses.md`: after step 1, delegate the fix check to `review-verifier` (assignment "fix check", output file `verifier.md`), then write `report.md` with the template there and render `report.html` as in step 6. Steps 2 to 5 run only when the user says "full review" or gathering wrote no `delta.patch`. A later round cannot skip the verifier.
 
 ## 6. Report
 
-Write `report.md`, then show the user the top issues and the path.
+Write `report.md`, then show the user the top issues and the path. Then run `python3 scripts/report.py <workspace>` from this skill's folder. It writes `report.html` beside `report.md`: the same ids, severities and rulings as one page a person can read, filter and answer in. Give the user both paths; when the script fails, say so and carry on with `report.md`. Every id takes its ruling and final severity from `verifier.md`; rejected ids appear only in the count line, and an **upgraded** question is listed as a finding. When the verifier was skipped there is no `verifier.md`: every id counts as it was raised, at its raised severity, and the report's first line says the findings are unverified. Last, remove every worktree `context.md` lists (`git worktree remove --force <path>`), also when the review stops early.
 
 ```markdown
 # Hunt: <head> → <base>
 
 <one paragraph: what these changes do, in plain words>
-Requirement: <source or "none">   Skipped: <steps or "none">
+Requirement: <source or "none">   Skipped: <steps or "none">   Round: <N>
 
 ## What changed
 <behavior map table + New / Changed / Broken + blast radius>
@@ -54,16 +58,16 @@ Requirement: <source or "none">   Skipped: <steps or "none">
 <changes without evidence of need: dead code, no-ops, duplicates>
 
 ## Issues
-<confirmed and downgraded findings, ranked blocker → nit; each: F-id, unit, file:line, what can go wrong, suggestion>
+<confirmed, downgraded and upgraded findings, ranked blocker → nit; each: F-id, unit, file:line, what can go wrong, suggestion; then check failures marked introduced>
 
 ## Open questions
-<open ❓>
+<Q-ids not rejected, blocker first; then unproven findings, each with what would settle it>
 
 ## Simplification challenges
 <confirmed challenges>
 
 ## Checks
-<pass/fail per command>
+<pass/fail per command; each failure introduced, pre-existing or not compared>
 
 ## Needs runtime check
 <claims personas tagged `needs runtime check`, with unit and why>
@@ -74,4 +78,9 @@ Requirement: <source or "none">   Skipped: <steps or "none">
 ## Change units
 | ID | Intent | Verdict |
 Verifier rejected N findings.
+
+---
+Responding: record an answer for every id in `responses.md` in this folder, with the statuses in `references/responses.md`. Running the hunt again then checks each one.
 ```
+
+When the user answers ids in the conversation, write each answer to `responses.md` as a `decided` line for that id only, with the date, in their words.

@@ -14,7 +14,7 @@ Review the changes on a branch against the requirement they implement, through f
 
 ## 1. Gather
 
-Follow `references/gather.md` to pin the diff, find the requirement, build the rulebook, and run the checks. When this branch fixes an earlier review (a re-review, or a **follow-up review** on a new branch), gathering also carries the earlier round over. Done when the workspace holds `diff.patch`, `commits.txt`, `files.txt`, `requirement.md`, `rulebook.md`, `checks.md`.
+Follow `references/gather.md` to pin the diff, find the requirement, build the rulebook, and run the checks. When this branch fixes an earlier review (a later round, or a **follow-up review** on a new branch), gathering also carries the earlier round over. Done when the workspace holds `context.md`, `diff.patch`, `commits.txt`, `files.txt`, `requirement.md`, `rulebook.md`, `checks.md`.
 
 ## 2. Intent
 
@@ -22,7 +22,7 @@ Delegate to `review-intent` (mode `review`, assignment "whole diff", output file
 
 ## 3. Checkpoint
 
-Show the user, from `intent.md`: Purpose, Behavior map, New / Changed / Broken, the Scope table, and the number of change units. Ask them to confirm or correct. Record any correction under a `## Reviewer note` heading at the end of `intent.md`, then continue.
+Show the user, from `intent.md`: Purpose, Behavior map, New / Changed / Broken, the Scope table, and the number of change units. Ask them to confirm or correct. Record any correction under a `## Reviewer note` heading at the end of `intent.md`, then continue. From here on, a **finding** is an F id (❌), a **question** is a Q id (❓) and a **challenge** is an S id; `intent.md` already holds the first ones (`F-I…`, `Q-I…`).
 
 ## 4. Units and Simplifier, in parallel
 
@@ -35,19 +35,23 @@ Done when every change unit in `intent.md` has a block in `units.md`.
 
 ## 5. Verify
 
-Delegate to `review-verifier` (assignment "all ❌ and blocker ❓ findings, all challenges", plus "earlier round" on a re-review). Save to `verifier.md`.
+Delegate to `review-verifier` (assignment "all findings and all blocker and major questions in intent.md and units.md, all challenges", plus "fix check" in a later round). Save to `verifier.md`.
 
 ## 6. Decide and report
 
-Apply this rule mechanically, using only **confirmed** or **downgraded** findings from `verifier.md`:
+Apply this rule mechanically. Every id takes its ruling and final severity from `verifier.md`; a minor or nit question, which the verifier does not rule on, counts as it was raised. **Rejected** ids count for nothing, and an **upgraded** question counts as a finding. When the verifier was skipped there is no `verifier.md`: every id counts as it was raised, at its raised severity, and the report's first line says the findings are unverified.
 
-- **Request changes**: any blocker or major finding, any requirement item **missing**, or any **Broken** contract that the requirement does not ask for.
-- **Discuss**: otherwise, any open ❓, any confirmed challenge, any **not asked** behavior, or any earlier-round item still **open**.
-- **Merge**: none of the above.
+- **Request changes**: any **confirmed**, **downgraded** or **upgraded** finding whose final severity is blocker or major, any check failure that `checks.md` marks **introduced**, or, in a later round, a **Not done** result for any reason but new work.
+- **Discuss**: otherwise, any question, any **unproven** finding, any confirmed challenge, any check failure marked **not compared**, or, in a later round, new work or an earlier blocker or major question still without an answer.
+- **Merge**: none of the above. In a later round that is a **Done** result; what is left sits in the Backlog.
 
-Write `report.md` with the template below, then show the user the decision line, the blocking list, and the path to `report.md`.
+A missing or partial requirement item, a broken contract and a not-asked behavior need no rule of their own: `intent.md` raises each as a finding or question, and the verifier rules on it like any other.
+
+Write `report.md` with the template below, then show the user the decision line, the blocking list, and the path to `report.md`. Then run `python3 scripts/report.py <workspace>` from this skill's folder. It writes `report.html` beside `report.md`: the same ids, severities and rulings as one page a person can read, filter and answer in. Give the user both paths; when the script fails, say so and carry on with `report.md`.
 
 Build the **Manual test plan** mechanically: one check per New and Changed behavior in `intent.md`, one per finding or question, and one per claim a persona tagged `needs runtime check`. Each check says what to do and what should happen.
+
+Last, remove every worktree `context.md` lists (`git worktree remove --force <path>`), also when the review stops early.
 
 ```markdown
 # Review: <head> → <base>
@@ -63,16 +67,16 @@ Requirement: <source>   Skipped: <steps or "none">   Round: <N>
 <scope table, not asked, done-but-wrong>
 
 ## Checks
-<pass/fail per command; introduced vs pre-existing>
+<pass/fail per command; each failure introduced, pre-existing or not compared>
 
 ## Blocking
-<F-ids: blocker and major findings, each: unit, file:line, what, suggestion>
+<F-ids: confirmed, downgraded and upgraded blocker and major findings, each: unit, file:line, what, suggestion; then earlier-round ids still open that were blocking or decided; then introduced check failures>
 
 ## Non-blocking
 <F-ids: minor and nit findings>
 
 ## Questions for the author
-<Q-ids: open ❓, one question per id>
+<Q-ids not rejected, one question per id, blocker first; then unproven findings, each with what would settle it>
 
 ## Simplification challenges
 <S-ids: confirmed challenges, in the Challenge format>
@@ -80,7 +84,7 @@ Requirement: <source>   Skipped: <steps or "none">   Round: <N>
 ## Change units
 | ID | Intent | Verdict |
 
-## Earlier round      (re-review only)
+## Earlier round      (later rounds only)
 
 ## Needs runtime check
 <claims personas tagged `needs runtime check`, each with its unit and why the code alone can't settle it>
@@ -96,6 +100,10 @@ Responding: record an answer for every F/Q/S id in `responses.md` in this folder
 ```
 
 Rejected findings go nowhere in the report except a count line under Change units ("Verifier rejected N findings").
+
+## Later rounds
+
+When gathering finds an earlier report (round 2 or later), the run closes that report and does not hunt again. Follow **Later rounds** in `references/responses.md`: after step 1, delegate the fix check to `review-verifier` (assignment "fix check", output file `verifier.md`), then write `report.md` with the template there, adding a `**Recommendation: …**` line from the rule in step 6, and render `report.html` as in step 6. Steps 2 to 5 run only when the user says "full review" or gathering wrote no `delta.patch`. A later round cannot skip the verifier.
 
 ## 7. Record the author's answers
 

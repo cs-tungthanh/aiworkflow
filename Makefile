@@ -3,7 +3,7 @@ PYTHON ?= python3
 DRY_FLAG := $(if $(DRY),--dry-run,)
 
 .DEFAULT_GOAL := build
-.PHONY: help build install uninstall status graph clean conf\:statusline
+.PHONY: help build install uninstall status graph test clean conf\:statusline
 
 help: ## Show this list
 	@awk '/^[a-z\\:-]+:.*## / {split($$0, p, /: *## /); gsub(/\\/, "", p[1]); printf "  make %-16s %s\n", p[1], p[2]}' $(MAKEFILE_LIST)
@@ -27,6 +27,9 @@ conf\:statusline: ## Point statusLine in ~/.claude/settings.json at the linked s
 graph: ## Write dist/graph.html, the map of skills, personas and rules
 	@$(PYTHON) scripts/graph.py
 
+test: ## Run the tests for the scripts
+	@$(PYTHON) -m unittest discover -s tests -v
+
 clean: ## Delete dist/ and Python caches; installed links stay but break until the next make
-	@rm -rf dist scripts/__pycache__
+	@rm -rf dist scripts/__pycache__ tests/__pycache__
 	@echo "removed dist/ and scripts/__pycache__; installed skills are broken until you run make"

@@ -17,15 +17,16 @@ When the named persona is not installed, start a generic subagent and make its p
 Give each persona exactly:
 
 ```
-Workspace: <absolute path to .scratch/reviews/<slug>/>
-Repo: <absolute repo path>   Head: <ref>   Base: <ref>
-Head code: <worktree path, or "repo working tree">   Base code: <worktree path, or "use git show <base>:<file>">
+Workspace: <absolute path to .scratch/reviews/<kind>-<slug>/>
+Repo: <absolute repo path>   Head: <ref> (<head_sha>)   Base: <ref> (<base_sha>)
+Head code: <worktree path, or "repo working tree">   Base code: <worktree path, or "use git show <base_sha>:<file>">
 Mode: review | hunt | wip
+Round: <N>
 Assignment: <e.g. "Units U1, U2, U5" or "all challenges">
 Output file: <workspace>/<file> (e.g. units-U1-U3.md)
 ```
 
-Add nothing about how the code came to be, what the implementer intended, or what you think of it.
+Take the workspace path from where gathering put it (`.scratch/reviews/<kind>-<slug>/`), and the refs, code paths and round from `context.md`. Add nothing about how the code came to be, what the implementer intended, or what you think of it.
 
 ## Saving results
 

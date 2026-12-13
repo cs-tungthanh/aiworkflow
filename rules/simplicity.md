@@ -49,6 +49,8 @@ Question:          <what evidence would justify the current complexity>
 
 Raise a challenge only when the proposal is clearly easier to read or clearly cheaper for case N+1. Raise none for taste alone.
 
+When the task names a round above 1, put `R<N>-` in front of every new id (`R2-S1`). When `requirement.md` has an `## Earlier rounds` section, do not raise again any challenge it lists, whatever its status; the verifier rules on the ones not yet `settled`.
+
 ## Answering a challenge
 
 The implementer answers each challenge with **accepted** (simplify the code) or **defended** (evidence the complexity is needed **now**: a requirement line, an ADR, a real second caller at `file:line`), as `responses.md` records it. "Cleaner", "more flexible" or "future-proof" without evidence is not a defense; the challenge stays open.
