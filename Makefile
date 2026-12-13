@@ -3,11 +3,11 @@ PYTHON ?= python3
 DRY_FLAG := $(if $(DRY),--dry-run,)
 
 .DEFAULT_GOAL := build
-.PHONY: help build install uninstall status graph clean
+.PHONY: help build install uninstall status graph clean conf\:statusline
 
 help: ## Show this list
-	@awk -F ':.*## ' '/^[a-z-]+:.*## / {printf "  make %-10s %s\n", $$1, $$2}' $(MAKEFILE_LIST)
-	@echo "  add DRY=1 to install or uninstall to print the actions without doing them"
+	@awk '/^[a-z\\:-]+:.*## / {split($$0, p, /: *## /); gsub(/\\/, "", p[1]); printf "  make %-16s %s\n", p[1], p[2]}' $(MAKEFILE_LIST)
+	@echo "  add DRY=1 to install, uninstall or conf:statusline to print the actions without doing them"
 
 build: ## Generate dist/ from skills/, personas/ and rules/ (default)
 	@$(PYTHON) scripts/build.py build
@@ -20,6 +20,9 @@ uninstall: ## Remove the links this checkout installed
 
 status: ## List what this checkout owns and what is off
 	@$(PYTHON) scripts/build.py status
+
+conf\:statusline: ## Point statusLine in ~/.claude/settings.json at the linked status line
+	@$(PYTHON) scripts/build.py conf-statusline $(DRY_FLAG)
 
 graph: ## Write dist/graph.html, the map of skills, personas and rules
 	@$(PYTHON) scripts/graph.py

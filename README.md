@@ -40,6 +40,7 @@ This builds `dist/` and symlinks each skill and persona into the tool's folders.
 | `make` | After editing a skill, persona or rule |
 | `make install` | After adding, renaming, deleting or switching a skill or tool |
 | `make status` | To see what this repo owns, who authored it and what is off |
+| `make conf:statusline` | Once per machine, after `make install`; points `statusLine` in `~/.claude/settings.json` at the linked status line |
 | `make graph` | To write `dist/graph.html`, a map of skills, personas and rules |
 | `make uninstall` | To remove the links |
 | `make clean` | To delete `dist/` and caches |
@@ -53,6 +54,8 @@ Add `DRY=1` to `install` or `uninstall` to preview. Three things to know:
 ### Global instructions
 
 `claude/CLAUDE.md` is the global Claude Code instructions file. `make install` links `~/.claude/CLAUDE.md` straight to it, not through `dist/`, so edits apply at once and `make clean` does not break it. If a real file is already at `~/.claude/CLAUDE.md`, install stops; merge it into `claude/CLAUDE.md`, delete it, and run `make install` again. `make uninstall`, or turning `claude` off, removes the link.
+
+`claude/statusline.sh` is the Claude Code status line, linked to `~/.claude/statusline.sh` the same way. Run `make conf:statusline` once to point `statusLine` in `~/.claude/settings.json` at it; it changes only that entry.
 
 ## Configuration
 
@@ -88,7 +91,7 @@ Known gaps: Cursor may list a skill twice when both skill folders are in use, an
 skills/      one SKILL.md per skill
 personas/    persona prompts; {{include rules/x.md}} is inlined at build time
 rules/       shared rules the skills and personas read
-claude/      CLAUDE.md, linked to ~/.claude/CLAUDE.md
+claude/      CLAUDE.md and statusline.sh, linked into ~/.claude/
 scripts/     build.py (build, install, status) and graph.py
 skills.conf  which tools and skills are on
 mcp/         standalone MCP servers, set up by hand (see each README)

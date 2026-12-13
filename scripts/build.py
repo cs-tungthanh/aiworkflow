@@ -7,9 +7,11 @@ Run it through the Makefile at the repo root:
   make install     build, then symlink dist/ into the folders of each enabled tool
   make uninstall   remove what install put there
   make status      list what this checkout owns in each tool's folder
+  make conf:statusline   point statusLine in ~/.claude/settings.json at the linked status line
   skills.conf turns tools and skills on or off; a persona is built only when an enabled skill uses it
   add DRY=1 to install/uninstall to print actions only (--dry-run when calling this script directly)
 """
+import json
 import os
 import re
 import shutil
@@ -47,7 +49,10 @@ TOOL_DIRS = {
 # Per tool: files linked straight from the repo, as (source, destination under the home directory).
 # They skip dist/ so a failed build or `make clean` cannot break them.
 DIRECT_LINKS = {
-    "claude": [("claude/CLAUDE.md", ".claude/CLAUDE.md")],
+    "claude": [
+        ("claude/CLAUDE.md", ".claude/CLAUDE.md"),
+        ("claude/statusline.sh", ".claude/statusline.sh"),
+    ],
 }
 
 
@@ -307,9 +312,33 @@ def status():
     print("\nlinked = live from this checkout, copy = left by an older install, missing or stale = run make install")
 
 
+# The statusLine entry conf_statusline writes into Claude Code's settings.
+STATUS_LINE = {"type": "command", "command": "bash ~/.claude/statusline.sh"}
+
+
+def conf_statusline(dry_run):
+    """Set statusLine in ~/.claude/settings.json to the script install links; other settings stay as they are."""
+    path = HOME / ".claude" / "settings.json"
+    settings = json.loads(path.read_text()) if path.exists() else {}
+    if settings.get("statusLine") == STATUS_LINE:
+        print(f"statusLine already set in {path}")
+        return
+    print(f"set statusLine in {path}: {STATUS_LINE['command']}")
+    if not (HOME / ".claude" / "statusline.sh").exists():
+        print("note: ~/.claude/statusline.sh is not linked yet; run make install")
+    if dry_run:
+        return
+    settings["statusLine"] = STATUS_LINE
+    path.parent.mkdir(parents=True, exist_ok=True)
+    tmp = path.with_suffix(".json.tmp")
+    tmp.write_text(json.dumps(settings, indent=2, ensure_ascii=False) + "\n")
+    tmp.replace(path)
+
+
 if __name__ == "__main__":
     args = sys.argv[1:]
     dry = "--dry-run" in args
     cmd = next((a for a in args if not a.startswith("--")), "build")
-    commands = {"build": build, "install": lambda: install(dry), "uninstall": lambda: uninstall(dry), "status": status}
+    commands = {"build": build, "install": lambda: install(dry), "uninstall": lambda: uninstall(dry), "status": status,
+                "conf-statusline": lambda: conf_statusline(dry)}
     commands.get(cmd, lambda: sys.exit(__doc__))()
