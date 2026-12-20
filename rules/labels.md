@@ -12,7 +12,7 @@ Every finding, question, challenge and note in a report carries a [Conventional 
 | Simplification challenge (S id) | — | `suggestion (non-blocking)` |
 | Claim tagged `needs runtime check`, or any note that asks nothing | — | `FYI` |
 
-The final severity is the one `verifier.md` gives, or the raised one when the verifier did not rule on the id. An item under `## Blocking` always reads `issue (blocking)`, and an item under `## Non-blocking` never does.
+The final severity is the one `verifier.md` gives, or the raised one when the verifier did not rule on the id. Use `## Blocking` for blocking findings and introduced check failures. Keep questions in Questions. Earlier ids retain their original labels in Earlier round, even when an unimplemented decision prevents closure.
 
 Write the label right after the id in report lines, and at the start of each draft review comment:
 

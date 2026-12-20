@@ -9,6 +9,7 @@ and each label follows from them as rules/labels.md says.
 A file that is missing leaves its part of the page out. No dependencies, no network.
 """
 import datetime
+import hashlib
 import html
 import re
 import sys
@@ -19,8 +20,9 @@ ITEM_ID = r"(?:R\d+-)?[FQ]-[UID]\d+(?:-\d+)?"  # U: a unit, I: Intent, D: the fi
 CHALLENGE_ID = r"(?:R\d+-)?S\d+"
 SEVERITIES = ["blocker", "major", "minor", "nit"]
 # Personas drift from the template (bold or capitalised severity, id in backticks, indented bullet): read those too.
-ITEM = re.compile(rf"^\s*[-*]\s+[*`]*({ITEM_ID})[*`]*\s+(?:[❌❓]\s+)?[*`]*((?i:{'|'.join(SEVERITIES)}))[*`]*\s*:[*`]*\s*(.*)$")
-LOOKS_LIKE_ITEM = re.compile(rf"^\s*[-*]\s+[*`]*({ITEM_ID})[*`]*\s+[❌❓]")
+ITEM_PREFIX = rf"^\s*(?:[-*+]|\d+[.)])\s+[*`\[]*({ITEM_ID})[*`\]]*\s*:?\s+"
+ITEM = re.compile(ITEM_PREFIX + rf"(?:[❌❓]\s+)?[*`]*({'|'.join(SEVERITIES)})[*`]*\s*:[*`]*\s*(.*)$", re.I)
+LOOKS_LIKE_ITEM = re.compile(ITEM_PREFIX + rf"(?:[❌❓]|[*`]*(?:{'|'.join(SEVERITIES)})\b)", re.I)
 VERDICTS = {"✅": "legit", "❓": "question", "❌": "change needed"}
 
 
@@ -59,7 +61,8 @@ def split_row(line):
     return cells[1:-1] if line.strip().startswith("|") else cells
 
 
-def md(text):
+def md(text, plan_key=None):
+    index = 0
     out, lines, i = [], text.strip("\n").splitlines(), 0
     bullet, numbered = re.compile(r"^\s*[-*]\s+(.*)$"), re.compile(r"^\s*\d+[.)]\s+(.*)$")
     while i < len(lines):
@@ -94,7 +97,14 @@ def md(text):
                     items[-1] += " " + lines[i].strip()
                 i += 1
             tag = "ul" if kind is bullet else "ol"
-            out.append(f"<{tag}>" + "".join(f"<li>{inline(x)}</li>" for x in items) + f"</{tag}>")
+            if plan_key and tag == "ol":
+                out.append('<ol class="plan">')
+                for step in items:
+                    out.append(f'<li><label><input type="checkbox" data-plan="{plan_key}-{index}"><span>{inline(step)}</span></label></li>')
+                    index += 1
+                out.append("</ol>")
+            else:
+                out.append(f"<{tag}>" + "".join(f"<li>{inline(x)}</li>" for x in items) + f"</{tag}>")
         elif not line.strip():
             i += 1
         else:
@@ -122,10 +132,15 @@ def read_items(text, warnings):
     items, current = {}, None
     for line in text.splitlines():
         m = ITEM.match(line)
-        if not m and LOOKS_LIKE_ITEM.match(line):
-            warnings.append(f"could not read the line for {LOOKS_LIKE_ITEM.match(line).group(1)}: {line.strip()[:80]}")
+        if not m and (candidate := LOOKS_LIKE_ITEM.match(line)):
+            current = None
+            warnings.append(f"could not read the line for {candidate.group(1)}: {line.strip()[:80]}")
         if m:
-            current = m.group(1)
+            current = m.group(1).upper()
+            if current in items:
+                warnings.append(f"duplicate id {current}, keeping the first entry")
+                current = None
+                continue
             items[current] = {"id": current, "raised": m.group(2).lower(), "text": m.group(3)}
         elif current and line.startswith(" ") and line.strip():
             items[current]["text"] += " " + line.strip()
@@ -140,24 +155,33 @@ def read_items(text, warnings):
     return items
 
 
-def first_word(cell):
-    words = cell.lower().replace("*", "").split()
-    return words[0] if words else ""
+def verdict(cell, item_id, allowed, warnings):
+    match = re.search(r"[a-z]+", cell.lower())
+    word = match[0] if match else ""
+    if word == "duplicate":
+        return "rejected"
+    if word not in allowed:
+        warnings.append(f"{item_id}: unknown ruling {cell!r}, treating as unruled")
+        return ""
+    return word
 
 
-def read_rulings(verifier):
+def read_rulings(verifier, warnings):
     """id -> (ruling, severity, evidence) for findings and questions; id -> (ruling, evidence) for challenges."""
     items, challenges = {}, {}
     for line in section(verifier, "Findings").splitlines():
         cells = split_row(line) if line.lstrip().startswith("|") else []
-        if len(cells) >= 4 and re.fullmatch(ITEM_ID, cells[0].strip("*` ")):
+        if len(cells) >= 4 and re.fullmatch(ITEM_ID, cells[0].strip("*` "), re.I):
             # A severity cell may say "major → minor": the last severity word is the final one.
-            sev = re.findall(rf"\b(?:{'|'.join(SEVERITIES)})\b", re.sub(r"\([^)]*\)", "", cells[2].lower()))
-            items[cells[0].strip("*` ")] = (first_word(cells[1]), sev[-1] if sev else "", " | ".join(cells[3:]))
+            sev = re.findall(rf"\b(?:{'|'.join(SEVERITIES)})\b", re.sub(r"\([^)]*\)", "", cells[2].lower().split(", was ")[0]))
+            item_id = cells[0].strip("*` ").upper()
+            result = verdict(cells[1], item_id, {"confirmed", "downgraded", "upgraded", "rejected", "unproven"}, warnings)
+            items[item_id] = (result, sev[-1] if result and sev else "", " | ".join(cells[3:]))
     for line in section(verifier, "Challenges").splitlines():
         cells = split_row(line) if line.lstrip().startswith("|") else []
-        if len(cells) >= 3 and re.fullmatch(CHALLENGE_ID, cells[0].strip("*` ")):
-            challenges[cells[0].strip("*` ")] = (first_word(cells[1]), " | ".join(cells[2:]))
+        if len(cells) >= 3 and re.fullmatch(CHALLENGE_ID, cells[0].strip("*` "), re.I):
+            item_id = cells[0].strip("*` ").upper()
+            challenges[item_id] = (verdict(cells[1], item_id, {"confirmed", "rejected"}, warnings), " | ".join(cells[2:]))
     return items, challenges
 
 
@@ -232,7 +256,7 @@ def render(ws):
     report, intent, units, simplifier, verifier, checks = (read(n) for n in ("report.md", "intent.md", "units.md", "simplifier.md", "verifier.md", "checks.md"))
     warnings = []
     items = read_items(intent + "\n" + units + "\n" + section(verifier, "Delta findings"), warnings)
-    rulings, ch_rulings = read_rulings(verifier)
+    rulings, ch_rulings = read_rulings(verifier, warnings)
     warnings += [f"verifier.md rules on {i}, but no line for it was read from intent.md or units.md" for i in rulings if i not in items]
 
     findings, questions, rejected = [], [], []
@@ -265,7 +289,8 @@ def render(ws):
     recs = re.findall(r"(?m)^\*\*(?:Recommendation|Result):\s*([^*]+?)\*\*:?\s*(.*)", report)
     meta = (re.search(r"(?m)^Requirement:.*$", report) or [""])[0]
     purpose = section(intent, "Purpose")
-    plan = re.findall(r"(?m)^\s*\d+[.)]\s+(.*)$", section(report, "Manual test plan"))
+    plan = section(report, "Manual test plan")
+    plan_key = hashlib.sha256("\n".join((title, meta, plan)).encode()).hexdigest()[:16]
     runtime = section(report, "Needs runtime check")
     unit_rows = read_units(intent, units)
 
@@ -276,7 +301,13 @@ def render(ws):
 
     kinds = {"merge": "ok", "done": "ok", "request changes": "bad", "not done": "bad", "discuss": "warn"}
     rec_html = "".join(f'<p class="rec {kinds.get(word.strip().lower(), "warn")}"><b>{html.escape(word.strip())}</b> {inline(why)}</p>' for word, why in recs)
-    unread = f'<div class="rec bad"><b>{len(warnings)} lines could not be read</b> This page is missing them; check the source files.<ul>' + "".join(f"<li>{inline(w)}</li>" for w in warnings) + "</ul></div>" if warnings else ""
+    for word, _ in recs:
+        decision = word.strip().lower()
+        if decision in ("merge", "done") and (counts["blocker"] or counts["major"] or any(q["sev"] in ("blocker", "major") for q in questions)):
+            warnings.append(f"{word} conflicts with blocking findings or questions")
+        elif decision == "merge" and (questions or challenges):
+            warnings.append("Merge conflicts with open questions or challenges")
+    unread = f'<div class="rec bad"><b>Report warnings ({len(warnings)})</b> Please check the source files.<ul>' + "".join(f"<li>{inline(w)}</li>" for w in warnings) + "</ul></div>" if warnings else ""
     unverified = "" if verifier else '<p class="rec warn"><b>Unverified</b> No verifier.md in this workspace: every id is shown as it was raised.</p>'
 
     sections = []
@@ -297,7 +328,7 @@ def render(ws):
     add("changed", "What changed", changed)
     add("checks", "Checks", md(re.sub(r"(?m)\A# .*\n", "", checks)))
     add("runtime", "Needs runtime check", (badge("FYI", "cc") + md(runtime)) if runtime else "")
-    add("plan", "Manual test plan", '<ol class="plan">' + "".join(f'<li><label><input type="checkbox" data-plan="{i}"><span>{inline(step)}</span></label></li>' for i, step in enumerate(plan)) + "</ol>" if plan else "", len(plan) if plan else None)
+    add("plan", "Manual test plan", md(plan, plan_key), len(re.findall(r"(?m)^[ \t]*\d+[.)]\s", plan)) or None)
     if unit_rows:
         rows = "".join(
             f'<tr><td><code>{u["id"]}</code></td><td>{inline(u["intent"])}<details><summary>Evidence and files</summary><p class="files">{inline(u["files"])}</p>'
@@ -309,13 +340,12 @@ def render(ws):
         f'<details><summary><code>{i}</code> {inline(what[:160])}</summary><p>{inline(why)}</p></details>' for i, what, why in rejected), len(rejected))
 
     nav = "".join(f'<a href="#{a}">{n}</a>' for a, n, _ in sections)
-    page = PAGE
-    for key, value in {
+    values = {
         "{{title}}": html.escape(title), "{{rec}}": unread + rec_html + unverified, "{{meta}}": inline(re.sub(r"\s{2,}", "  ·  ", meta.strip())), "{{purpose}}": md(purpose),
         "{{tiles}}": tiles, "{{nav}}": nav, "{{sections}}": "\n".join(s for _, _, s in sections),
         "{{generated}}": datetime.datetime.now().strftime("%Y-%m-%d %H:%M"), "{{workspace}}": html.escape(str(ws)),
-    }.items():
-        page = page.replace(key, value)
+    }
+    page = re.sub(r"\{\{\w+\}\}", lambda m: values[m[0]], PAGE)
     return page, warnings
 
 

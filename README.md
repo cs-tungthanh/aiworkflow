@@ -36,11 +36,13 @@ gather (diff, requirement, rulebook, checks) → .scratch/reviews/<kind>-<slug>/
 make install
 ```
 
+The optional browser shortcut in `claude/CLAUDE.md` requires iTerm2, its `~/.config/iterm2/it2` helper and a peer session named Browser. Reviews still work without it.
+
 This builds `dist/` and symlinks each skill and persona into the tool's folders. Nothing is copied, so the installed skills always match the last build.
 
 | Command | When |
 |---|---|
-| `make` | After editing a skill, persona or rule |
+| `make` | After editing a skill, persona, rule or bundled script such as `scripts/report.py` |
 | `make install` | After adding, renaming, deleting or switching a skill or tool |
 | `make status` | To see what this repo owns, who authored it and what is off |
 | `make test` | After editing a script; runs the tests in `tests/` |

@@ -39,7 +39,7 @@ Delegate to `review-verifier` (mode `hunt`, assignment "all findings and all blo
 
 ## Later rounds
 
-When gathering finds an earlier report (round 2 or later), the run closes that report and does not hunt again. Follow **Later rounds** in `references/responses.md`: after step 1, delegate the fix check to `review-verifier` (assignment "fix check", output file `verifier.md`), then write `report.md` with the template there and render `report.html` as in step 6. Steps 2 to 5 run only when the user says "full review" or gathering wrote no `delta.patch`. A later round cannot skip the verifier.
+After step 1, if gathering found an earlier report, follow **Later rounds** in `references/responses.md`.
 
 ## 6. Report
 
@@ -61,7 +61,7 @@ Requirement: <source or "none">   Skipped: <steps or "none">   Round: <N>
 <confirmed, downgraded and upgraded findings, ranked blocker → nit; each: F-id, label, unit, file:line, what can go wrong, suggestion; then check failures marked introduced>
 
 ## Open questions
-<Q-ids not rejected, each with its `question` label, blocker first; then unproven findings, each with what would settle it>
+<Q-ids neither rejected nor upgraded, each with its `question` label, blocker first; then unproven findings, each with what would settle it>
 
 ## Simplification challenges
 <confirmed challenges, each labelled `suggestion (non-blocking)`>

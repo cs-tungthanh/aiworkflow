@@ -32,4 +32,4 @@ test: ## Run the tests for the scripts
 
 clean: ## Delete dist/ and Python caches; installed links stay but break until the next make
 	@rm -rf dist scripts/__pycache__ tests/__pycache__
-	@echo "removed dist/ and scripts/__pycache__; installed skills are broken until you run make"
+	@echo "removed dist/, scripts/__pycache__ and tests/__pycache__; installed skills are broken until you run make"

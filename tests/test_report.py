@@ -82,7 +82,9 @@ Requirement: T-1   Skipped: none   Round: 1
 
 
 def workspace(**files):
-    folder = Path(tempfile.mkdtemp())
+    temp = tempfile.TemporaryDirectory()
+    unittest.addModuleCleanup(temp.cleanup)
+    folder = Path(temp.name)
     for name, text in files.items():
         (folder / f"{name}.md").write_text(text)
     return folder
@@ -152,6 +154,45 @@ class Placement(unittest.TestCase):
 
 
 class Tolerance(unittest.TestCase):
+    def test_alternate_rulings_and_unknown_words(self):
+        for word in ("`rejected`", "Rejected.", "rejected:", "duplicate of F-I2"):
+            page, warnings = report.render(workspace(units=UNITS, intent=INTENT, verifier=VERIFIER.replace("rejected", word)))
+            self.assertEqual(warnings, [])
+            self.assertNotIn("F-U1-2", section_ids(page, "findings"))
+            self.assertNotIn('id="S2"', page)
+        _, warnings = report.render(workspace(units=UNITS, intent=INTENT, verifier=VERIFIER.replace("upgraded", "maybe")))
+        self.assertTrue(any("unknown ruling" in w for w in warnings))
+
+    def test_delta_variants_and_duplicate(self):
+        for prefix in ("- R2-F-D1:", "- r2-f-d1", "- [R2-F-D1]", "1. R2-F-D1"):
+            page, warnings = report.render(workspace(verifier=f"## Delta findings\n{prefix} ❌ major: first\n- R2-F-D1 minor: second"))
+            self.assertEqual(section_ids(page, "findings"), ["R2-F-D1"])
+            self.assertIn('data-sev="major"', page)
+            self.assertIn("duplicate id", warnings[0])
+
+    def test_placeholders_are_literal(self):
+        page, _ = report.render(workspace(intent="## Purpose\n{{sections}}", units="- F-I1 major: {{generated}}"))
+        self.assertEqual(page.count(' id="F-I1"'), 1)
+        self.assertIn("{{sections}}", page)
+        self.assertIn("{{generated}}", page)
+
+    def test_plan_keys_and_grouping(self):
+        plan = "# Round 1\n## Manual test plan\n### Login\n1. Submit\n   Expect success\n### Logout\n1. Exit"
+        def keys(text):
+            page, _ = report.render(workspace(report=text))
+            self.assertIn("<h4>Logout</h4>", page)
+            self.assertIn("Expect success", page)
+            return re.findall(r'data-plan="([^"]+)"', page)
+        self.assertEqual(len(set(keys(plan))), 2)
+        self.assertEqual(keys(plan), keys(plan))
+        for change in (plan.replace("Round 1", "Round 2"), plan.replace("Submit", "Retry")):
+            self.assertFalse(set(keys(plan)) & set(keys(change)))
+
+    def test_inconsistent_result_warns(self):
+        _, warnings = report.render(workspace(report="**Result: Done**: fine", units="- Q-I1 major: unresolved"))
+        self.assertIn("conflicts", warnings[0])
+
+
     def test_item_lines_that_drift_from_the_template_are_still_read(self):
         units = """### U1: x
 Findings:
@@ -167,7 +208,7 @@ Findings:
         page, warnings = report.render(workspace(units="- F-U1-1 ❌ a problem with no severity\n"))
         self.assertEqual(len(warnings), 1)
         self.assertIn("F-U1-1", warnings[0])
-        self.assertIn("1 lines could not be read", page)
+        self.assertIn("Report warnings (1)", page)
 
     def test_a_ruling_without_its_item_is_reported(self):
         verifier = "## Findings\n| ID | Ruling | Severity | Evidence |\n|---|---|---|---|\n| F-U9-1 | confirmed | major | x |\n"
@@ -248,6 +289,7 @@ class FixCheckRound2(unittest.TestCase):
 
     def test_d1_final_severity_ignores_asides_and_word_fragments(self):
         self.assertEqual(self.card_severity("minor (was major)"), "minor")
+        self.assertEqual(self.card_severity("minor, was major"), "minor")
         self.assertEqual(self.card_severity("minor, definitely"), "minor")
         self.assertEqual(self.card_severity("major → minor"), "minor")
 
@@ -261,7 +303,7 @@ class FixCheckRound2(unittest.TestCase):
         units = "### U1: x\nRisks:\n- F-I1 already covers this; not raised again.\n- Contract break (Q-I2): cited only.\n"
         page, warnings = report.render(workspace(units=units))
         self.assertEqual(warnings, [])
-        self.assertNotIn("could not be read", page)
+        self.assertNotIn("Report warnings", page)
 
     def test_d4_a_lower_case_id_does_not_stop_the_page(self):
         page, _ = report.render(workspace(units="- f-u1-1 ❌ major: lower-case id, at `a.py:1`. Suggestion: fix.\n"))

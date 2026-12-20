@@ -41,7 +41,7 @@ Delegate to `review-verifier` (assignment "all findings and all blocker and majo
 
 Apply this rule mechanically. Every id takes its ruling and final severity from `verifier.md`; a minor or nit question, which the verifier does not rule on, counts as it was raised. **Rejected** ids count for nothing, and an **upgraded** question counts as a finding. When the verifier was skipped there is no `verifier.md`: every id counts as it was raised, at its raised severity, and the report's first line says the findings are unverified.
 
-- **Request changes**: any **confirmed**, **downgraded** or **upgraded** finding whose final severity is blocker or major, any check failure that `checks.md` marks **introduced**, or, in a later round, a **Not done** result for any reason but new work.
+- **Request changes**: any **confirmed**, **downgraded** or **upgraded** finding whose final severity is blocker or major, any check failure that `checks.md` marks **introduced**, or, in a later round, any open earlier blocking finding, unimplemented decision or blocker or major delta finding.
 - **Discuss**: otherwise, any question, any **unproven** finding, any confirmed challenge, any check failure marked **not compared**, or, in a later round, new work or an earlier blocker or major question still without an answer.
 - **Merge**: none of the above. In a later round that is a **Done** result; what is left sits in the Backlog.
 
@@ -70,13 +70,13 @@ Requirement: <source>   Skipped: <steps or "none">   Round: <N>
 <pass/fail per command; each failure introduced, pre-existing or not compared>
 
 ## Blocking
-<F-ids: confirmed, downgraded and upgraded blocker and major findings, each: id, `issue (blocking)`, unit, file:line, what, suggestion; then earlier-round ids still open that were blocking or decided; then introduced check failures>
+<F-ids: confirmed, downgraded and upgraded blocker and major findings, each: id, `issue (blocking)`, unit, file:line, what, suggestion; then introduced check failures>
 
 ## Non-blocking
 <F-ids: minor and nit findings, each with its `suggestion` or `nit` label>
 
 ## Questions for the author
-<Q-ids not rejected, one question per id, each labelled `question (blocking)` or `question (non-blocking)`, blocker first; then unproven findings, each with what would settle it>
+<Q-ids neither rejected nor upgraded, one question per id, each labelled `question (blocking)` or `question (non-blocking)`, blocker first; then unproven findings, each with what would settle it>
 
 ## Simplification challenges
 <S-ids: confirmed challenges, in the Challenge format, each labelled `suggestion (non-blocking)`>
@@ -103,7 +103,7 @@ Rejected findings go nowhere in the report except a count line under Change unit
 
 ## Later rounds
 
-When gathering finds an earlier report (round 2 or later), the run closes that report and does not hunt again. Follow **Later rounds** in `references/responses.md`: after step 1, delegate the fix check to `review-verifier` (assignment "fix check", output file `verifier.md`), then write `report.md` with the template there, adding a `**Recommendation: …**` line from the rule in step 6, and render `report.html` as in step 6. Steps 2 to 5 run only when the user says "full review" or gathering wrote no `delta.patch`. A later round cannot skip the verifier.
+After step 1, if gathering found an earlier report, follow **Later rounds** in `references/responses.md`. Include the recommendation from step 6.
 
 ## 7. Record the author's answers
 

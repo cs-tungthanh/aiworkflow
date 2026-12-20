@@ -14,11 +14,11 @@ Before writing, run `git check-ignore -q .scratch/reviews`. When the folder is n
 When the folder already holds files from an earlier run, move them aside before writing anything, keeping `responses.md`, `round-*/` and `old-*/` where they are:
 
 - **With a `report.md`** (a finished run): move the rest into `round-<N>/`, where N is one more than the highest `round-<N>/` already there, else 1.
-- **Without a `report.md`** (a run that stopped part-way, or a simplify-check run, which writes no report): first remove every worktree the leftover `context.md` lists (`git worktree remove --force <path>`), then move the rest into `old-<date>-<time>/`. Nothing reads it again.
+- **Without a `report.md`** (a run that stopped part-way, or a simplify-check run, which writes no report): first remove every worktree the leftover `context.md` lists (`git worktree remove --force <path>`), then move the rest into `old-<date>-<time>/`. Keep it for manual recovery only.
 
 The round of the new run is one more than the highest `round-<N>/` after the move, else 1. It comes from the folders, not from `report.md`, so a run that stopped part-way keeps its place. Any round above 1 is a **later round** (a re-review): it closes the earlier report and does not hunt again (`references/responses.md`, Later rounds).
 
-**Follow-up review**: the head fixes an earlier review that lives in another workspace (the user says so, or the earlier report is for a branch that is now merged and this branch's commits answer its ids). Create this branch's workspace, then copy from the earlier one: `report.md`, `intent.md`, `verifier.md` into `round-<N>/` (N = the earlier round number), and `responses.md` and `rulebook.md` beside the new run. The requirement for this round is built in step 2.
+**Follow-up review**: the head fixes an earlier review that lives in another workspace (the user says so, or the earlier report is for a branch that is now merged and this branch's commits answer its ids). Create this branch's workspace, then copy from the earlier one: `report.md` and any available `context.md`, `intent.md`, `rulebook.md` and `verifier.md` into `round-<N>/` (N = the earlier round number), and `responses.md` beside the new run. Also copy earlier `round-*/` histories so original ids and severities remain available. The requirement for this round is built in step 2.
 
 ## 1. Pin the diff
 
@@ -28,11 +28,11 @@ The round of the new run is one more than the highest `round-<N>/` after the mov
 
 Resolve both to commits and use the commits from here on, so a branch that moves during the review cannot drift from `diff.patch`: `head_sha` is `git rev-parse <head>`, `base_sha` is `git merge-base <base> <head>` (the merge-base, so other people's commits on base stay out).
 
-The **head state** is the git object every diff is taken against. For a committed head it is `head_sha`. In WIP mode (uncommitted changes are the subject) `head_sha` is `git rev-parse HEAD`, and the head state is a snapshot of the working tree as a tree object, untracked files included, made through a throwaway index so the user's index and files are not touched:
+The **head state** is the git object every diff is taken against. For a committed head it is `head_sha`. In WIP mode (uncommitted changes are the subject) `head_sha` is `git rev-parse HEAD`, and the head state is a snapshot of the working tree as a tree object, untracked files included, made from the repository root through a throwaway index so the user's index and files are not touched:
 
 ```
 idx=$(mktemp -u)
-GIT_INDEX_FILE=$idx git read-tree HEAD && GIT_INDEX_FILE=$idx git add -A && GIT_INDEX_FILE=$idx git write-tree
+GIT_INDEX_FILE=$idx git read-tree HEAD && GIT_INDEX_FILE=$idx git add -A -- . ':(exclude,top).scratch' && GIT_INDEX_FILE=$idx git write-tree
 rm -f $idx
 ```
 
@@ -70,11 +70,11 @@ Write `requirement.md`: the full ticket text (body, acceptance criteria, comment
 In a later round, then append an `## Earlier rounds` section to `requirement.md`, copied from `responses.md` and every `round-<N>/report.md` without rewording, so the personas do not raise a settled item again. An id's status is its latest line in `responses.md` (`open` when it has none), and its severity and summary come from the report that first raised it. Every earlier id stays listed, because the personas hold back only an id they can see:
 
 - every `decided` line, with its id: these are part of the requirement now;
-- one line for every other earlier id: the id, its final severity in the earlier report, `blocking` when it stood there as a blocker or major finding, its status (`fixed`, `accepted`, `defended`, `open`; or `settled` once an earlier round has ruled it resolved or defended) and the finding's one-line summary.
+- one line for every other earlier id: the id, its final severity in the earlier report, `blocking` when it stood there as a blocker or major finding or question, its status (`fixed`, `accepted`, `defended`, `open`; or `settled` once an earlier round has ruled it resolved or defended) and the finding's one-line summary.
 
 ## 3. Build the rulebook
 
-In a later round, copy `round-<N-1>/rulebook.md` when `delta.patch` touches none of the files it names as a source, and skip the rest of this step.
+In a later round, copy `round-<N-1>/rulebook.md` when both files exist and `delta.patch` touches none of the files it names as a source, and skip the rest of this step.
 
 Read every file that says how code in this repo is written or where things may live:
 

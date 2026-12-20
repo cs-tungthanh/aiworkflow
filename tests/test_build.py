@@ -2,6 +2,7 @@
 
 Run with `make test`. Each test writes personas into a temporary folder used as the repo root.
 """
+import os
 import sys
 import tempfile
 import unittest
@@ -38,10 +39,6 @@ class PersonaFrontmatter(unittest.TestCase):
         self.assertIn("missing frontmatter field(s) description", str(cm.exception))
 
 
-if __name__ == "__main__":
-    unittest.main()
-
-
 class ConfStatusline(unittest.TestCase):
     """conf_statusline sets only statusLine in settings.json under a temporary home."""
 
@@ -65,3 +62,32 @@ class ConfStatusline(unittest.TestCase):
 
     def test_dry_run_writes_nothing(self):
         self.assertEqual(self.run_in_home({"theme": "dark"}, dry_run=True), {"theme": "dark"})
+
+
+class BundledFiles(unittest.TestCase):
+    def test_report_changes_make_build_stale(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root / "dist/skills").mkdir(parents=True)
+            (root / "scripts").mkdir()
+            (root / "scripts/report.py").touch()
+            (root / "dist/.built").touch()
+            with mock.patch.object(build, "ROOT", root), mock.patch.object(build, "DIST", root / "dist"):
+                self.assertFalse(build.build_is_stale())
+                stamp = (root / "dist/.built").stat().st_mtime + 5
+                os.utime(root / "scripts/report.py", (stamp, stamp))
+                self.assertTrue(build.build_is_stale())
+
+    def test_report_and_agent_permissions(self):
+        with tempfile.TemporaryDirectory() as tmp, mock.patch.object(build, "DIST", Path(tmp) / "dist"), mock.patch("builtins.print"):
+            with mock.patch.object(build, "load_config", return_value=(["claude"], set())):
+                build.build()
+            for skill in ("review-pr", "hunt-issues"):
+                script = build.DIST / "skills" / skill / "scripts/report.py"
+                self.assertEqual(script.read_bytes(), (build.ROOT / "scripts/report.py").read_bytes())
+            agent = build.DIST / "claude/agents/review-verifier.md"
+            self.assertIn(f"disallowedTools: {build.CLAUDE_DISALLOWED}", agent.read_text().split("---")[1])
+
+
+if __name__ == "__main__":
+    unittest.main()

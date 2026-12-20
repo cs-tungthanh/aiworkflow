@@ -48,9 +48,11 @@ The round ends in one of two results:
 - **Not done**: an earlier id still **open** that was blocking or has a `decided` line (the verifier's Blocked column says `yes`); a delta finding of blocker or major severity; a check failure marked **introduced**; or new work, which no round has reviewed.
 - **Done**: none of these.
 
-Everything else still open (minor and nit ids, unanswered questions, backlog lines) goes under `## Backlog` and does not call for another round. New work is reviewed by running the skill again with "full review".
+Everything else still open (minor and nit ids, unanswered minor and nit questions, backlog lines) goes under `## Backlog` and does not call for another round. New work is reviewed by running the skill again with "full review".
 
-The user can say "full review" in any later round: every step then runs on the whole diff as in round 1, the verifier also gets "fix check", and the result above is added to the report.
+After gathering, delegate the fix check to `review-verifier` and save `verifier.md`. Never skip verification. Write the report below and render it as in step 6.
+
+When the user requests "full review" or gathering cannot produce `delta.patch`, run all steps as in round 1 instead. Include the fix check in the verifier assignment and add the result and earlier-id table to the full report. Open blocker or major findings or questions from this full review also prevent Done. With no delta, mark delta coverage unavailable and judge the full diff without inventing new work.
 
 Report of a later round:
 
@@ -72,7 +74,7 @@ Report of a later round:
 <pass/fail per command; each failure introduced, pre-existing or not compared>
 
 ## Backlog
-<ids still open that do not block, each with its label from `labels.md`, unanswered blocker and major questions first; then the verifier's backlog lines>
+<ids still open that do not block, each with its label from `labels.md`; then the verifier's backlog lines>
 
 ## Manual test plan
 <numbered checks: action → expected result; one per id ruled resolved, one per delta finding>
