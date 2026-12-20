@@ -31,9 +31,16 @@ Resolve both to commits and use the commits from here on, so a branch that moves
 The **head state** is the git object every diff is taken against. For a committed head it is `head_sha`. In WIP mode (uncommitted changes are the subject) `head_sha` is `git rev-parse HEAD`, and the head state is a snapshot of the working tree as a tree object, untracked files included, made from the repository root through a throwaway index so the user's index and files are not touched:
 
 ```
-idx=$(mktemp -u)
-GIT_INDEX_FILE=$idx git read-tree HEAD && GIT_INDEX_FILE=$idx git add -A -- . ':(exclude,top).scratch' && GIT_INDEX_FILE=$idx git write-tree
-rm -f $idx
+(
+  set -e
+  tmp=$(mktemp -d)
+  trap 'rm -f "$tmp/index" "$tmp/index.lock" && rmdir "$tmp"' EXIT
+  export GIT_INDEX_FILE="$tmp/index"
+  git read-tree HEAD
+  git add -A
+  git reset -q HEAD -- .scratch
+  git write-tree
+)
 ```
 
 Write:
