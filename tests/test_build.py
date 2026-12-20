@@ -78,6 +78,22 @@ class BundledFiles(unittest.TestCase):
                 os.utime(root / "scripts/report.py", (stamp, stamp))
                 self.assertTrue(build.build_is_stale())
 
+    def test_mentor_bundles_its_notebook_without_review_resources(self):
+        with tempfile.TemporaryDirectory() as tmp, mock.patch.object(build, "DIST", Path(tmp) / "dist"), mock.patch("builtins.print"):
+            with mock.patch.object(build, "load_config", return_value=(["codex"], set())):
+                build.build()
+            source = build.ROOT / "skills/mentor-me"
+            out = build.DIST / "skills/mentor-me"
+            for path in ("SKILL.md", "references/trace.md"):
+                self.assertEqual((source / path).read_bytes(), (out / path).read_bytes())
+            meta, body = build.parse_frontmatter((out / "SKILL.md").read_text())
+            self.assertEqual(build.author_of(meta), "tungthanh")
+            self.assertIn("references/trace.md", body)
+            self.assertEqual({p.name for p in (out / "references").iterdir()}, {"trace.md"})
+            self.assertFalse((out / "personas").exists())
+            self.assertFalse((out / "scripts/report.py").exists())
+            self.assertIn("allow_implicit_invocation: false", (out / "agents/openai.yaml").read_text())
+
     def test_report_and_agent_permissions(self):
         with tempfile.TemporaryDirectory() as tmp, mock.patch.object(build, "DIST", Path(tmp) / "dist"), mock.patch("builtins.print"):
             with mock.patch.object(build, "load_config", return_value=(["claude"], set())):

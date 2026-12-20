@@ -10,10 +10,19 @@ Personal agent skills: a clean-room PR review, an issue hunt and a simplicity ch
 | `hunt-issues` | `/hunt-issues [branch\|range\|uncommitted]` | Summarize changes, question whether each is needed, and hunt issues; no decision |
 | `simplify-check` | `/simplify-check` | Challenge unneeded complexity in work in progress |
 | `in-your-own-words` | `/in-your-own-words` | Restate the goal, the problem and any assumptions before acting |
+| `mentor-me` | `/mentor-me [topic\|continue\|quiz]` | Trace a PR, design decision or unfamiliar code from input to output, one step at a time |
 | `chatgpt-web` (off) | `/chatgpt-web` | Get a second opinion from ChatGPT web through `mcp/chatgpt-web` |
 | `chatgpt-review-plan` (off) | `/chatgpt-review-plan <plan> [goal]` | Have ChatGPT web review a plan, with each point checked against the repo |
 
 The review skills only run when you call them. Every step runs by default; say "skip simplifier", "no checks", "no checkpoint" or "skip verifier" to leave one out.
+
+## Learn a code path
+
+Call `/mentor-me` for the current branch, or give it a question. For example, try `/mentor-me Why does the build check which reference a skill names?`
+
+Start with a skill that links only to [its own trace format](skills/mentor-me/references/trace.md). What lands in its installed folder? The mentor shows the expected result, then walks through the build one decision at a time. Say "next" to follow the example, ask about a line, or change the input to a shared rule and see what else gets bundled.
+
+Use `/mentor-me continue` to pick up an unfinished lesson or `/mentor-me quiz` to check what you covered. Notes stay in `.mentor-me/` at the project root. If Git would include them, the mentor asks before adding a local exclusion. Say "no notes" to stay in chat.
 
 ## How a review runs
 
