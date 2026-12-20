@@ -63,7 +63,7 @@ Report of a later round:
 <the verifier's table: every earlier id not yet `settled`, with its status>
 
 ## Delta findings
-<R<N>-F-D ids: what the fix broke, file:line, suggestion>
+<R<N>-F-D ids, each with its label from `labels.md`: what the fix broke, file:line, suggestion>
 
 ## New work
 <hunks that answer no earlier id; "none" when there are none>
@@ -72,7 +72,7 @@ Report of a later round:
 <pass/fail per command; each failure introduced, pre-existing or not compared>
 
 ## Backlog
-<ids still open that do not block, unanswered blocker and major questions first; then the verifier's backlog lines>
+<ids still open that do not block, each with its label from `labels.md`, unanswered blocker and major questions first; then the verifier's backlog lines>
 
 ## Manual test plan
 <numbered checks: action → expected result; one per id ruled resolved, one per delta finding>

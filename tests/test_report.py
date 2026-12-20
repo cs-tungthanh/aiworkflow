@@ -107,6 +107,22 @@ class Placement(unittest.TestCase):
     def test_downgraded_finding_shows_its_final_severity(self):
         self.assertIn('class="card sev-minor" data-sev="minor" id="F-U1-1"', self.page)
 
+    def card_label(self, item_id):
+        card = re.search(rf'<article [^>]*id="{item_id}">(.*?)</article>', self.page, re.S).group(1)
+        return re.search(r'<span class="badge cc[^"]*">([^<]+)</span>', card).group(1)
+
+    def test_label_follows_kind_and_final_severity(self):
+        self.assertEqual(self.card_label("Q-U1-1"), "issue (blocking)")  # upgraded question, blocker
+        self.assertEqual(self.card_label("F-U1-1"), "suggestion (non-blocking)")  # downgraded to minor
+        self.assertEqual(self.card_label("Q-I1"), "question (blocking)")
+        self.assertEqual(self.card_label("Q-I2"), "question (non-blocking)")
+        self.assertEqual(self.card_label("S1"), "suggestion (non-blocking)")
+
+    def test_label_table_covers_every_severity(self):
+        self.assertEqual(report.label("major", True), "issue (blocking)")
+        self.assertEqual(report.label("nit", True), "nit (non-blocking)")
+        self.assertEqual(report.label("nit", False), "question (non-blocking)")
+
     def test_questions_hold_confirmed_and_unruled_questions(self):
         self.assertEqual(section_ids(self.page, "questions"), ["Q-I1", "Q-I2"])
 

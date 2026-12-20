@@ -27,6 +27,7 @@ gather (diff, requirement, rulebook, checks) → .scratch/reviews/<kind>-<slug>/
 - **Hand-off:** `responses.md` records an answer per finding, and the next run verifies them (`rules/responses.md`).
 - **Later rounds close, they do not hunt again:** running a skill again after fixes starts a fix check on what changed since the last report. It rules every earlier id not yet settled, looks for what the fixes broke, and ends **Done** or **Not done**; leftovers that do not block go to a Backlog. Say "full review" to run every step again.
 - **Manual test plan:** each report ends with checks for anything that needs a runtime test.
+- **Labels:** every finding, question and challenge carries a Conventional Comments label (`issue (blocking)`, `suggestion`, `nit`, `question`, `FYI`), worked out from its kind and severity (`rules/labels.md`).
 - **Report for people:** `report.html` beside `report.md` shows the same findings as one page: filter by severity, open the verifier's evidence, tick the test plan, and copy your answers as `responses.md` lines.
 
 ## Install and use

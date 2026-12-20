@@ -4,7 +4,8 @@
   python3 report.py <workspace>     writes <workspace>/report.html and prints its path
 
 It reads what the personas and the orchestrator wrote (report.md, intent.md, units.md, simplifier.md,
-verifier.md, checks.md) and judges nothing: every id, severity and ruling is shown as the files give it.
+verifier.md, checks.md) and judges nothing: every id, severity and ruling is shown as the files give it,
+and each label follows from them as rules/labels.md says.
 A file that is missing leaves its part of the page out. No dependencies, no network.
 """
 import datetime
@@ -21,6 +22,13 @@ SEVERITIES = ["blocker", "major", "minor", "nit"]
 ITEM = re.compile(rf"^\s*[-*]\s+[*`]*({ITEM_ID})[*`]*\s+(?:[❌❓]\s+)?[*`]*((?i:{'|'.join(SEVERITIES)}))[*`]*\s*:[*`]*\s*(.*)$")
 LOOKS_LIKE_ITEM = re.compile(rf"^\s*[-*]\s+[*`]*({ITEM_ID})[*`]*\s+[❌❓]")
 VERDICTS = {"✅": "legit", "❓": "question", "❌": "change needed"}
+
+
+def label(sev, is_finding):
+    """The Conventional Comments label for an id, from where it landed and its final severity (rules/labels.md)."""
+    blocking = sev in ("blocker", "major")
+    name = ("issue" if blocking else "suggestion" if sev == "minor" else "nit") if is_finding else "question"
+    return f"{name} ({'blocking' if blocking else 'non-blocking'})"
 
 
 # ---------- a small markdown renderer: enough for what the personas write ----------
@@ -194,7 +202,7 @@ def card(item, ruling):
     ask = f'<div class="ask"><span class="label">{"Suggested fix" if item["ask_label"] == "Suggestion" else "Question"}</span>{inline(item["ask"])}</div>' if item["ask"] else ""
     evidence = f'<details><summary>Verifier: {html.escape(r)}</summary><p>{inline(ruling[2])}</p></details>' if ruling else ""
     return f"""<article class="card sev-{sev}" data-sev="{sev}" id="{item['id']}">
-<header><a class="id" href="#{item['id']}">{item['id']}</a>{badge(sev, 'sev')}{badge(r, 'ruling')}<span class="unit">{item['unit']}</span></header>
+<header><a class="id" href="#{item['id']}">{item['id']}</a>{badge(item['label'], 'cc blocking' if '(blocking)' in item['label'] else 'cc')}{badge(sev, 'sev')}{badge(r, 'ruling')}<span class="unit">{item['unit']}</span></header>
 <p>{inline(item['what'])}</p>{ask}{evidence}
 <textarea data-id="{item['id']}" rows="1" placeholder="Your answer, for responses.md"></textarea>
 </article>"""
@@ -210,7 +218,7 @@ def challenge_card(ch, ruling):
     r = ruling[0] if ruling else "not ruled"
     evidence = f'<details><summary>Verifier: {html.escape(r)}</summary><p>{inline(ruling[1])}</p></details>' if ruling else ""
     return f"""<article class="card challenge" id="{ch['id']}">
-<header><a class="id" href="#{ch['id']}">{ch['id']}</a>{badge(r, 'ruling')}<strong>{inline(ch['title'])}</strong></header>
+<header><a class="id" href="#{ch['id']}">{ch['id']}</a>{badge('suggestion (non-blocking)', 'cc')}{badge(r, 'ruling')}<strong>{inline(ch['title'])}</strong></header>
 <dl>{rows}</dl>{evidence}
 <textarea data-id="{ch['id']}" rows="1" placeholder="Your answer, for responses.md"></textarea>
 </article>"""
@@ -236,8 +244,10 @@ def render(ws):
         if verdict == "rejected":
             rejected.append((item["id"], item["what"], ruling[2]))
         elif (is_finding and verdict != "unproven") or verdict == "upgraded":
+            item["label"] = label(item["sev"], True)
             findings.append(item)
         else:
+            item["label"] = label(item["sev"], False)
             questions.append(item)
     rank = lambda item: (SEVERITIES.index(item["sev"]), item["id"])
     findings.sort(key=rank)
@@ -286,7 +296,7 @@ def render(ws):
         ("Blast radius", section(intent, "Blast radius")), ("Scope", section(intent, "Scope")), ("Needed?", section(intent, "Needed?"))) if body)
     add("changed", "What changed", changed)
     add("checks", "Checks", md(re.sub(r"(?m)\A# .*\n", "", checks)))
-    add("runtime", "Needs runtime check", md(runtime))
+    add("runtime", "Needs runtime check", (badge("FYI", "cc") + md(runtime)) if runtime else "")
     add("plan", "Manual test plan", '<ol class="plan">' + "".join(f'<li><label><input type="checkbox" data-plan="{i}"><span>{inline(step)}</span></label></li>' for i, step in enumerate(plan)) + "</ol>" if plan else "", len(plan) if plan else None)
     if unit_rows:
         rows = "".join(
@@ -342,6 +352,7 @@ nav a{color:var(--muted);text-decoration:none}nav a:hover{color:var(--ink)}
 .card header{display:flex;flex-wrap:wrap;align-items:center;gap:.5rem;margin-bottom:.3rem}.card .id{font-weight:600;text-decoration:none;color:var(--ink)}
 .unit{color:var(--muted);font-size:.82rem;margin-left:auto}
 .badge{white-space:nowrap;font-size:.72rem;border:1px solid var(--line);border-radius:4px;padding:.05rem .4rem;color:var(--muted)}
+.badge.cc{color:var(--ink)}.badge.cc.blocking{color:var(--blocker);border-color:currentColor;font-weight:600}
 .sev-blocker .badge.sev{color:var(--blocker);border-color:currentColor}.sev-major .badge.sev{color:var(--major);border-color:currentColor}.sev-minor .badge.sev{color:var(--minor);border-color:currentColor}
 .ask{margin:.6rem 0;padding:.5rem .7rem;background:var(--code);border-radius:6px}.label{display:block;font-size:.72rem;color:var(--muted);margin-bottom:.15rem}
 details{margin:.4rem 0}summary{cursor:pointer;color:var(--muted);font-size:.86rem}details[open]>summary{color:var(--ink)}

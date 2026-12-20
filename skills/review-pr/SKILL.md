@@ -47,7 +47,7 @@ Apply this rule mechanically. Every id takes its ruling and final severity from 
 
 A missing or partial requirement item, a broken contract and a not-asked behavior need no rule of their own: `intent.md` raises each as a finding or question, and the verifier rules on it like any other.
 
-Write `report.md` with the template below, then show the user the decision line, the blocking list, and the path to `report.md`. Then run `python3 scripts/report.py <workspace>` from this skill's folder. It writes `report.html` beside `report.md`: the same ids, severities and rulings as one page a person can read, filter and answer in. Give the user both paths; when the script fails, say so and carry on with `report.md`.
+Write `report.md` with the template below, labelling every finding, question, challenge and runtime-check claim as `references/labels.md` says. Then show the user the decision line, the blocking list, and the path to `report.md`. Then run `python3 scripts/report.py <workspace>` from this skill's folder. It writes `report.html` beside `report.md`: the same ids, labels, severities and rulings as one page a person can read, filter and answer in. Give the user both paths; when the script fails, say so and carry on with `report.md`.
 
 Build the **Manual test plan** mechanically: one check per New and Changed behavior in `intent.md`, one per finding or question, and one per claim a persona tagged `needs runtime check`. Each check says what to do and what should happen.
 
@@ -70,16 +70,16 @@ Requirement: <source>   Skipped: <steps or "none">   Round: <N>
 <pass/fail per command; each failure introduced, pre-existing or not compared>
 
 ## Blocking
-<F-ids: confirmed, downgraded and upgraded blocker and major findings, each: unit, file:line, what, suggestion; then earlier-round ids still open that were blocking or decided; then introduced check failures>
+<F-ids: confirmed, downgraded and upgraded blocker and major findings, each: id, `issue (blocking)`, unit, file:line, what, suggestion; then earlier-round ids still open that were blocking or decided; then introduced check failures>
 
 ## Non-blocking
-<F-ids: minor and nit findings>
+<F-ids: minor and nit findings, each with its `suggestion` or `nit` label>
 
 ## Questions for the author
-<Q-ids not rejected, one question per id, blocker first; then unproven findings, each with what would settle it>
+<Q-ids not rejected, one question per id, each labelled `question (blocking)` or `question (non-blocking)`, blocker first; then unproven findings, each with what would settle it>
 
 ## Simplification challenges
-<S-ids: confirmed challenges, in the Challenge format>
+<S-ids: confirmed challenges, in the Challenge format, each labelled `suggestion (non-blocking)`>
 
 ## Change units
 | ID | Intent | Verdict |
@@ -87,13 +87,13 @@ Requirement: <source>   Skipped: <steps or "none">   Round: <N>
 ## Earlier round      (later rounds only)
 
 ## Needs runtime check
-<claims personas tagged `needs runtime check`, each with its unit and why the code alone can't settle it>
+<`FYI` claims personas tagged `needs runtime check`, each with its unit and why the code alone can't settle it>
 
 ## Manual test plan
 <numbered checks: action → expected result; grouped by area>
 
 ## Draft review comments
-<one per finding, question and challenge: `file:line`, then the comment text, written as a colleague's question or request>
+<one per finding, question and challenge: `file:line`, then the comment text starting with its bold label (`**issue (blocking):**`), written as a colleague's question or request>
 
 ---
 Responding: record an answer for every F/Q/S id in `responses.md` in this folder, using the statuses in `references/responses.md` (`decided` for the author; `fixed`, `accepted`, `defended` for the implementer; `open` otherwise). A defense without evidence stays open. Claims under "Needs runtime check" are unverified: confirm them before documenting or relying on them. Then run the review again.

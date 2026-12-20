@@ -43,7 +43,7 @@ When gathering finds an earlier report (round 2 or later), the run closes that r
 
 ## 6. Report
 
-Write `report.md`, then show the user the top issues and the path. Then run `python3 scripts/report.py <workspace>` from this skill's folder. It writes `report.html` beside `report.md`: the same ids, severities and rulings as one page a person can read, filter and answer in. Give the user both paths; when the script fails, say so and carry on with `report.md`. Every id takes its ruling and final severity from `verifier.md`; rejected ids appear only in the count line, and an **upgraded** question is listed as a finding. When the verifier was skipped there is no `verifier.md`: every id counts as it was raised, at its raised severity, and the report's first line says the findings are unverified. Last, remove every worktree `context.md` lists (`git worktree remove --force <path>`), also when the review stops early.
+Write `report.md`, labelling every finding, question, challenge and runtime-check claim as `references/labels.md` says, then show the user the top issues and the path. Then run `python3 scripts/report.py <workspace>` from this skill's folder. It writes `report.html` beside `report.md`: the same ids, labels, severities and rulings as one page a person can read, filter and answer in. Give the user both paths; when the script fails, say so and carry on with `report.md`. Every id takes its ruling and final severity from `verifier.md`; rejected ids appear only in the count line, and an **upgraded** question is listed as a finding. When the verifier was skipped there is no `verifier.md`: every id counts as it was raised, at its raised severity, and the report's first line says the findings are unverified. Last, remove every worktree `context.md` lists (`git worktree remove --force <path>`), also when the review stops early.
 
 ```markdown
 # Hunt: <head> → <base>
@@ -58,19 +58,19 @@ Requirement: <source or "none">   Skipped: <steps or "none">   Round: <N>
 <changes without evidence of need: dead code, no-ops, duplicates>
 
 ## Issues
-<confirmed, downgraded and upgraded findings, ranked blocker → nit; each: F-id, unit, file:line, what can go wrong, suggestion; then check failures marked introduced>
+<confirmed, downgraded and upgraded findings, ranked blocker → nit; each: F-id, label, unit, file:line, what can go wrong, suggestion; then check failures marked introduced>
 
 ## Open questions
-<Q-ids not rejected, blocker first; then unproven findings, each with what would settle it>
+<Q-ids not rejected, each with its `question` label, blocker first; then unproven findings, each with what would settle it>
 
 ## Simplification challenges
-<confirmed challenges>
+<confirmed challenges, each labelled `suggestion (non-blocking)`>
 
 ## Checks
 <pass/fail per command; each failure introduced, pre-existing or not compared>
 
 ## Needs runtime check
-<claims personas tagged `needs runtime check`, with unit and why>
+<`FYI` claims personas tagged `needs runtime check`, with unit and why>
 
 ## Manual test plan
 <numbered checks: action → expected result; one per New/Changed behavior, issue, and runtime-check claim>
