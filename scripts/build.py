@@ -173,11 +173,10 @@ def build():
             raise ValueError(f"{skill_dir.name}: frontmatter name must match folder name")
         if not author_of(meta):
             raise ValueError(f"{skill_dir.name}: SKILL.md needs an owner, as `metadata:` / `  author: <name>` in its frontmatter")
-        # The shared rules go, all together since they link to each other, to skills that name one of them;
-        # a skill with only its own references/ gets none. A persona goes to every skill that names it,
-        # in its own text or in those rules (the fallback when the persona is not installed).
+        # The shared rules go to skills that point at references/; a persona goes to every skill that
+        # names it, in its own text or in those rules (the fallback when the persona is not installed).
         reads = skill_body
-        if any(f"references/{Path(ref).name}" in skill_body for ref in SKILL_REFERENCES):
+        if "references/" in skill_body:
             (out / "references").mkdir(exist_ok=True)
             for ref in SKILL_REFERENCES:
                 shutil.copy(ROOT / ref, out / "references" / Path(ref).name)
