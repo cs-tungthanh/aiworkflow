@@ -10,6 +10,7 @@ Personal agent skills: a clean-room PR review, an issue hunt and a simplicity ch
 | `hunt-issues` | `/hunt-issues [branch\|range\|uncommitted]` | Summarize changes, question whether each is needed, and hunt issues; no decision |
 | `simplify-check` | `/simplify-check` | Challenge unneeded complexity in work in progress |
 | `in-your-own-words` | `/in-your-own-words` | Restate the goal, the problem and any assumptions before acting |
+| `mentor-me` | `/mentor-me [topic\|continue]` | Teach a branch, PR, ticket, file or concept one step at a time, keeping a local learner profile in `.mentor-me/` (from [lezli01/skills](https://github.com/lezli01/skills), MIT) |
 | `chatgpt-web` (off) | `/chatgpt-web` | Get a second opinion from ChatGPT web through `mcp/chatgpt-web` |
 | `chatgpt-review-plan` (off) | `/chatgpt-review-plan <plan> [goal]` | Have ChatGPT web review a plan, with each point checked against the repo |
 

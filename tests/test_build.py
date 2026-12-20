@@ -1,4 +1,4 @@
-"""Tests for scripts/build.py: the persona frontmatter check.
+"""Tests for scripts/build.py: the persona frontmatter check and which skills get the shared rules.
 
 Run with `make test`. Each test writes personas into a temporary folder used as the repo root.
 """
@@ -65,3 +65,37 @@ class ConfStatusline(unittest.TestCase):
 
     def test_dry_run_writes_nothing(self):
         self.assertEqual(self.run_in_home({"theme": "dark"}, dry_run=True), {"theme": "dark"})
+
+
+class SharedRules(unittest.TestCase):
+    """Only a skill that names a shared rule gets the rules and the personas they name."""
+
+    def build_skills(self, skills):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        root = Path(tmp.name)
+        (root / "personas").mkdir()
+        (root / "personas" / "p.md").write_text("---\nname: review-p\ndescription: A persona.\n---\n\nBody.\n")
+        for ref in build.SKILL_REFERENCES:
+            (root / ref).parent.mkdir(exist_ok=True)
+            (root / ref).write_text("Delegate to review-p.\n")
+        for name, body in skills.items():
+            (root / "skills" / name).mkdir(parents=True)
+            (root / "skills" / name / "SKILL.md").write_text(
+                f"---\nname: {name}\ndescription: d\nmetadata:\n  author: a\n---\n\n{body}\n"
+            )
+        with mock.patch.object(build, "ROOT", root), mock.patch.object(build, "DIST", root / "dist"), \
+                mock.patch("builtins.print"):
+            build.build()
+        return root / "dist" / "skills"
+
+    def test_skill_naming_a_rule_gets_all_rules_and_personas(self):
+        out = self.build_skills({"review": "Read references/gather.md first."}) / "review"
+        names = {Path(ref).name for ref in build.SKILL_REFERENCES}
+        self.assertEqual({p.name for p in (out / "references").iterdir()}, names)
+        self.assertTrue((out / "personas" / "review-p.md").exists())
+
+    def test_skill_with_its_own_references_gets_none(self):
+        out = self.build_skills({"mentor": "Read references/notes.md first."}) / "mentor"
+        self.assertFalse((out / "references").exists())
+        self.assertFalse((out / "personas").exists())
