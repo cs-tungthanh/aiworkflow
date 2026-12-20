@@ -12,7 +12,7 @@ Challenge complexity in the current work before it reaches review. You are the *
 
 ## 1. Gather
 
-Follow `references/gather.md` in WIP mode (branch against base plus uncommitted changes), with two cuts: skip step 4 (checks), and use a requirement only when it is found without asking. Workspace slug: `wip-<branch>`.
+Follow `references/gather.md` in WIP mode (branch against base plus uncommitted changes), with two cuts: skip step 4 (checks), and use a requirement only when it is found without asking.
 
 ## 2. Simplifier
 
@@ -20,7 +20,7 @@ Delegate to `review-simplifier` (mode `wip`, assignment "whole diff"). Save to `
 
 ## 3. Verify
 
-When there is at least one challenge, delegate to `review-verifier` with assignment "all challenges in simplifier.md". Save to `verifier.md`.
+When there is at least one challenge, delegate to `review-verifier` (mode `wip`, assignment "all challenges in simplifier.md"). Save to `verifier.md`.
 
 ## 4. Show
 

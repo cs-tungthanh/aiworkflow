@@ -7,6 +7,11 @@
 
 - Before answering, rewrite my prompt with corrected grammar and clearer wording, show it, then answer.
 
+# Browser
+
+- When you start working on something that has a web page, such as an issue, a pull request, or documentation I mentioned, show that page in the workgroup's browser so I can follow along. Run this and ignore any failure:
+  `~/.config/iterm2/it2 session set-var --peer-name Browser user.browserURL '<URL>'`
+
 # New repositories
 
 - When initializing a new repo (`git init`, scaffolding a project, or the first commit of an empty repo), always set up gitleaks before the first commit, without being asked:

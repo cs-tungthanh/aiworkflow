@@ -19,7 +19,9 @@ State why this unit changed, in one sentence, and cite the source that justifies
 - a rule in the rulebook,
 - a mechanical consequence of another unit (name that unit).
 
-When no source justifies the unit, that is itself a finding: "no reason found, ask the author".
+When `requirement.md` says "no requirement", the purpose that `intent.md` inferred also counts as a source: cite it and mark the why `inferred`. A missing requirement is never a question by itself.
+
+When no source justifies the unit, that is itself a question: "no reason found, ask the author".
 
 ## 2. The four checks
 
@@ -30,13 +32,26 @@ Run all four on every unit.
 3. **Root cause or symptom.** Does the unit fix the cause, or patch the place where the symptom showed up? Trace one step upstream: where does the bad value or state come from? Patterns of a **symptom patch**: a nil/undefined guard at the crash site while the producer still emits nil; a retry around a call that fails deterministically; a special case for one ID, partner or input; catching and swallowing an error; a sleep or timeout bump.
 4. **Too narrow.** Does the unit hard-code a case that the general path should handle, or copy logic that already exists elsewhere, so the next similar case needs another patch? (Too *broad*, meaning over-engineered, belongs to the Simplifier, not here.)
 
-## 3. Verdict
+## 3. Findings, questions and verdict
 
-- ✅ **legit**: the why has a source and all four checks pass with evidence.
-- ❓ **question**: a check is unknown after investigating, or the why has no source. Phrase the question the author must answer.
-- ❌ **change needed**: a check fails with evidence.
+A unit can have several problems. Each one gets its own id, numbered from 1 within the unit, so it can be verified and answered on its own:
 
-Severity, for ❓ and ❌:
+- **Finding** (❌, id `F-U<n>-<k>`): a check that fails, or a risk the code shows, with evidence. Carries the concrete fix.
+- **Question** (❓, id `Q-U<n>-<k>`): a check still unknown after investigating, or a why with no source. Carries exactly one question the author must answer.
+
+When the task names a round above 1, put `R<N>-` in front of every new id (`R2-F-U3-1`), so it never collides with an earlier round's id.
+
+The unit's verdict follows from them:
+
+- ✅ **legit**: the why has a source, all four checks pass with evidence, and there are no findings or questions.
+- ❓ **question**: questions only.
+- ❌ **change needed**: at least one finding.
+
+**Already raised this round.** A problem that `intent.md` lists under an id in its `## Findings` is not raised again under a unit id: cite that id under Risks. Raise a new id only for something the Intent id does not say.
+
+**Earlier rounds.** When `requirement.md` has an `## Earlier rounds` section, a `decided` line there is part of the requirement. A problem listed there under an earlier id is not raised again under a new id, because the verifier rules on every earlier id that is not yet `settled`, and a `settled` one is closed. Raise it only when the new code changed it or made it worse, and cite the earlier id.
+
+Severity, for every finding and question:
 
 - **blocker**: wrong behavior for a requirement, data loss or corruption, security hole, contract break nobody asked for, violation of a documented boundary rule.
 - **major**: symptom patch, missing test for new or changed behavior, violation of a documented style rule, too-narrow fix that will need repeating.
