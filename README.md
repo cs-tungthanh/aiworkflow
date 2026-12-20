@@ -45,7 +45,7 @@ This builds `dist/` and symlinks each skill and persona into the tool's folders.
 | `make` | After editing a skill, persona, rule or bundled script such as `scripts/report.py` |
 | `make install` | After adding, renaming, deleting or switching a skill or tool |
 | `make status` | To see what this repo owns, who authored it and what is off |
-| `make test` | After editing a script; runs the tests in `tests/` |
+| `make test` | Run the tests in `tests/` locally after editing a script. CI only scans for secrets with Gitleaks. |
 | `make conf:statusline` | Once per machine, after `make install`; points `statusLine` in `~/.claude/settings.json` at the linked status line |
 | `make graph` | To write `dist/graph.html`, a map of skills, personas and rules |
 | `make uninstall` | To remove the links |
