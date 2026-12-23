@@ -50,22 +50,38 @@ Move only tickets Mira is working on.
 | PR opens | In review |
 | PR merges | Done |
 
+## Build, test and collect evidence
+
+The Builder owns the ticket through review. Run live checks in the background without taking desktop focus. Never open or drive a desktop app for evidence.
+
+Run `make build` and `make test` in the ticket worktree. Exercise the affected skill, script or generated artifact in the background with a representative input. For example, render a sample review and check the resulting HTML. Capture the command and observed output. Keep the user's installed tools and links untouched.
+
+For docs-only changes, verify the rendered instructions, links and examples. Explain which runtime checks do not apply and why.
+
+Record commands, expected and actual results, and redacted output on the PR for the tested commit. Fix failures and rerun affected checks until they pass, then send the PR directly to the Reviewer. At any stage, pause only for a blocker that requires Tung (see **Needs you** below).
+
 ## Review and merge
 
-1. The **Reviewer** reviews the current PR head and posts findings on the PR.
-2. The **Triager** is a separate read-only Codex assistant, distinct from both the Builder and the Reviewer. It reads the code at that head and tries to disprove each finding by tracing the relevant path and checking tests and counterexamples. It returns one row per finding to the coordinator using the table below. It never edits files, pushes, approves or merges.
-3. The **coordinator** sends Tung one decision card with the full table, including skipped findings. Tung marks each **Needs you** item **in** or **out** of this PR and selects any findings to include in a follow-up issue. Skipping a finding never creates an issue automatically.
+Run up to **three rounds** without asking Tung to trigger testing, review, triage or fixes.
 
-| PR finding | Triager verdict | What to include |
-|---|---|---|
-| Link or ID | **Must fix** | Evidence of a real defect, such as a code path and input that produce the wrong result. |
-| Link or ID | **Skip or follow-up** | Why the finding does not warrant a change in this PR. |
-| Link or ID | **Needs you** | The product or scope decision Tung must make, or what the Triager could not verify. |
+1. The **Reviewer** checks the current PR head against the ticket and evidence, then posts findings or a clean result on the PR.
+2. A **read-only Codex Triager**, separate from the Reviewer and Builder, checks each finding at that SHA against the implementation, tests and counterexamples. Return a verdict with evidence for each finding. Never edit, push, approve or merge as Triager.
+3. The **coordinator** routes each verdict immediately.
 
-The card offers three actions. The coordinator starts Tung’s choice immediately, without a second confirmation.
+| Verdict | Action |
+|---|---|
+| **Must fix** | The Builder fixes every confirmed defect, reruns the affected tests and live checks, updates the evidence and pushes the fix. |
+| **Skip or follow-up** | File or link a GitHub issue for each finding, including the reason and a link back to the PR. |
+| **Needs you** | Ask Tung to handle a login, Keychain prompt or secret, authorize spending, or make a product or scope decision. Resume once resolved. |
 
-- **Send must-fix items to the Builder.** Send only the fixes Tung approved, including any **Needs you** items marked **in**. After the Builder pushes each fix round, repeat the review, triage and decision card on the new head.
-- **Run a live test first.** Run the test and bring the result back to Tung with the updated table for a decision on fixes or merge.
-- **Merge and put the rest in a follow-up issue.** This choice authorizes the coordinator to merge the PR. Open one issue for only the findings Tung selected. If Tung selected none, merge without filing an issue.
+On every new head, repeat verification, review and triage automatically. If round three ends with a blocker or an unreviewed change, keep the PR open and ask Tung to decide whether to narrow scope or authorize further work.
 
-Include the PR link, reviewed SHA and check results even when there are no findings. If the head changes, repeat the review on the new SHA before merging. Only Tung can authorize a merge. The Builder never merges its own PR.
+## Definition of Done
+
+Report **ready to merge** only when all of the following hold.
+
+- The current head meets the ticket’s acceptance criteria. Relevant build, tests, live checks, Gitleaks and CI pass, with redacted evidence and any inapplicable checks explained.
+- Review and triage cover that SHA. No **Must fix** or human blocker remains. Every skipped or deferred finding has a linked issue.
+- The coordinator sends Tung one summary with the PR link, reviewed SHA, evidence, review and triage results, follow-up issues and merge order, including any dependencies.
+
+Only Tung can authorize a merge or deployment. Get explicit approval for each action separately. The Builder never merges its own PR.
